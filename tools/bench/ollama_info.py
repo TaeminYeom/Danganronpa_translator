@@ -93,3 +93,26 @@ class OllamaInfo:
             if m.get("name") == name or m.get("model") == name:
                 return m.get("digest")
         return None
+
+
+class ExternalServerInfo:
+    """Ollama 가 아닌 OpenAI 호환 서버 (`server.type: openai`) 용. Ollama 전용 조회를 하지 않는다.
+
+    VRAM 정보가 없으므로 비울 모델도 없고, 버전 · digest 는 알 수 없음으로 남긴다.
+    서버 상태는 요청 결과로만 판단한다 (연속 실패 시 조합 중단은 그대로, 세션 중단은 하지 않음).
+    """
+
+    def version(self) -> str:
+        return "(버전 조회 안 함)"
+
+    def is_alive(self) -> bool:
+        return True
+
+    def loaded_models(self) -> list[LoadedModel]:
+        return []
+
+    def model_digest(self, name: str) -> str | None:
+        return None
+
+    def unload(self, name: str) -> bool:
+        return True

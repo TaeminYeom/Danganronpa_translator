@@ -24,7 +24,7 @@ from screen_translator.config.secrets import MissingApiKey, SecretResolver  # no
 from screen_translator.translation.model_client import EndpointConfig, OpenAICompatibleClient  # noqa: E402
 from tools.bench.config import BenchmarkConfig, ConfigError, ModelSpec, load_config  # noqa: E402
 from tools.bench.manifest import ManifestError, load_manifest, select_benchmark_images  # noqa: E402
-from tools.bench.ollama_info import OllamaInfo  # noqa: E402
+from tools.bench.ollama_info import ExternalServerInfo, OllamaInfo  # noqa: E402
 from tools.bench.runner import BenchmarkRunner, console_confirm  # noqa: E402
 from tools.bench.vram import GpuQueryError, VramRecorder  # noqa: E402
 
@@ -60,7 +60,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     except (ConfigError, ManifestError, MissingApiKey) as exc:
         print(f"측정을 시작하지 않습니다: {exc}")
         return 2
-    runner = BenchmarkRunner(cfg, images, factory, OllamaInfo(cfg.ollama_url))
+    info = OllamaInfo(cfg.ollama_url) if cfg.server_type == "ollama" else ExternalServerInfo()
+    runner = BenchmarkRunner(cfg, images, factory, info)
     combos = runner.combinations(models=args.model or (), regions=args.region or (), scales=args.scale or ())
     result = runner.run(combos)
     return 0 if result.started else 1

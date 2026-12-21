@@ -121,6 +121,29 @@ def test_request_body_has_think_off_limits_stream_and_image():
     assert recorder.requests[0].url.path == "/v1/chat/completions"
 
 
+def test_max_completion_tokens_param_replaces_max_tokens():
+    client, recorder = make_client(stream_response([chunk(content="ok", finish="stop")]))
+    client.chat(MESSAGES, GenerationOptions(max_tokens=256, max_tokens_param="max_completion_tokens"))
+
+    body = json.loads(recorder.requests[0].content)
+    assert body["max_completion_tokens"] == 256
+    assert "max_tokens" not in body
+
+
+def test_temperature_can_be_omitted():
+    client, recorder = make_client(stream_response([chunk(content="ok", finish="stop")]))
+    client.chat(MESSAGES, GenerationOptions(temperature=None, reasoning_effort="medium"))
+
+    body = json.loads(recorder.requests[0].content)
+    assert "temperature" not in body
+    assert body["reasoning_effort"] == "medium"
+
+
+def test_unknown_max_tokens_param_rejected():
+    with pytest.raises(ValueError):
+        GenerationOptions(max_tokens_param="max_output_tokens")
+
+
 def test_reasoning_chunks_are_counted_and_first_token_includes_reasoning():
     client, _ = make_client(
         stream_response([chunk(reasoning="생각"), chunk(reasoning="중"), chunk(content="답", finish="stop")])

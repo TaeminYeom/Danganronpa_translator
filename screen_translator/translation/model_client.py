@@ -43,13 +43,23 @@ class ChatMessage:
     images: tuple[ImagePart, ...] = ()
 
 
+MAX_TOKENS_PARAMS = ("max_tokens", "max_completion_tokens")
+
+
 @dataclass(frozen=True)
 class GenerationOptions:
     """생성 옵션. 기본값은 NFR-U0-02 · 04, PT-P8."""
 
     max_tokens: int = 512
-    temperature: float = 0.1
+    # None = 보내지 않음 (서버 기본값). OpenAI gpt-6 계열은 사고를 켜면 기본값 (1) 말고는 거부
+    temperature: float | None = 0.1
     reasoning_effort: str | None = "none"
+    # 출력 길이 제한을 보내는 매개변수 이름. Ollama 는 max_tokens, OpenAI 새 모델 (gpt-6 계열) 은 max_completion_tokens 만 받음
+    max_tokens_param: str = "max_tokens"
+
+    def __post_init__(self) -> None:
+        if self.max_tokens_param not in MAX_TOKENS_PARAMS:
+            raise ValueError(f"max_tokens_param 은 {', '.join(MAX_TOKENS_PARAMS)} 중 하나: {self.max_tokens_param!r}")
 
 
 @dataclass(frozen=True)
@@ -194,12 +204,13 @@ class OpenAICompatibleClient:
         kwargs: dict[str, Any] = {
             "model": self._endpoint.model,
             "messages": [_to_openai_message(m) for m in messages],
-            "max_tokens": options.max_tokens,
-            "temperature": options.temperature,
+            options.max_tokens_param: options.max_tokens,
             "stream": True,
             "stream_options": {"include_usage": True},
             "timeout": httpx2.Timeout(deadline_s, connect=self._endpoint.connect_timeout_s),
         }
+        if options.temperature is not None:
+            kwargs["temperature"] = options.temperature
         if options.reasoning_effort is not None:
             kwargs["reasoning_effort"] = options.reasoning_effort
 

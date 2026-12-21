@@ -56,6 +56,10 @@ def test_valid_config_and_paths_relative_to_root(tmp_path):
         lambda d: d["measurement"].update(timeout_s=0),
         lambda d: d["image"].update(png_compress_level=10),
         lambda d: d["generation"].update(max_tokens=0),
+        lambda d: d["generation"].update(max_tokens_param="max_output_tokens"),
+        lambda d: d["server"].update(type="vllm"),
+        lambda d: d["generation"].update(temperature="low"),
+        lambda d: d["generation"].update(temperature=3),
     ],
 )
 def test_invalid_config_rejected(mutate, tmp_path):
@@ -84,6 +88,34 @@ def test_project_benchmark_config_is_valid():
     assert [r.name for r in cfg.regions] == ["full", "dialogue_box", "dialogue_stacked"]
     assert cfg.scales == (1.0, 0.5, 0.33)
     assert cfg.expected_context_length == 8192
+    assert cfg.server_type == "ollama"
+    assert cfg.max_tokens_param == "max_tokens"
+
+
+def test_temperature_null_means_not_sent(tmp_path):
+    data = base_data()
+    data["generation"]["temperature"] = None
+    assert parse_config(data, root=tmp_path).temperature is None
+
+
+def test_project_luna_medium_config_is_valid():
+    cfg = load_config(ROOT / "config" / "benchmark-openai-luna-medium.yaml")
+    assert cfg.server_type == "openai"
+    assert [m.name for m in cfg.models] == ["gpt-6-luna"]
+    assert cfg.reasoning_effort == "medium"
+    assert cfg.temperature is None
+    assert cfg.max_tokens_param == "max_completion_tokens"
+    assert cfg.max_tokens == 2048
+
+
+def test_project_openai_config_is_valid():
+    cfg = load_config(ROOT / "config" / "benchmark-openai.yaml")
+    assert cfg.server_type == "openai"
+    assert cfg.api_key_env == "OPENAI_API_KEY"
+    assert cfg.max_tokens_param == "max_completion_tokens"
+    assert [m.name for m in cfg.models] == ["gpt-6.1-terra", "gpt-6-luna"]
+    assert [r.name for r in cfg.regions] == ["dialogue_stacked"]
+    assert cfg.scales == (0.5,)
 
 
 def make_manifest(tmp_path, confirmed: bool, entries: list[dict]) -> Path:

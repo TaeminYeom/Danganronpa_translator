@@ -13,6 +13,10 @@ from typing import Any
 import yaml
 
 from screen_translator.handlers.image_ops import Region, RegionError, RegionPart, RegionSpec, StackedRegion, validate_scale
+from screen_translator.translation.model_client import MAX_TOKENS_PARAMS
+
+# ollama = Ollama 전용 조회 (버전 · 올라간 모델 · VRAM 비우기) 사용, openai = OpenAI 호환 /v1 만 있는 외부 서버 (조회 생략)
+SERVER_TYPES = ("ollama", "openai")
 
 
 class ConfigError(ValueError):
@@ -29,6 +33,7 @@ class ModelSpec:
 class BenchmarkConfig:
     base_url: str
     api_key_env: str | None
+    server_type: str
     expected_context_length: int
     models: tuple[ModelSpec, ...]
     regions: tuple[Region, ...]
@@ -38,7 +43,8 @@ class BenchmarkConfig:
     warmup_timeout_s: float
     connect_timeout_s: float
     max_tokens: int
-    temperature: float
+    max_tokens_param: str
+    temperature: float | None
     reasoning_effort: str | None
     png_compress_level: int
     manifest_path: Path
@@ -147,6 +153,20 @@ def parse_config(data: dict, root: Path) -> BenchmarkConfig:
     if not isinstance(max_tokens, int) or max_tokens < 1:
         raise ConfigError(f"generation.max_tokens 는 1 이상 정수: {max_tokens!r}")
 
+    max_tokens_param = generation.get("max_tokens_param", "max_tokens")
+    if max_tokens_param not in MAX_TOKENS_PARAMS:
+        raise ConfigError(f"generation.max_tokens_param 은 {', '.join(MAX_TOKENS_PARAMS)} 중 하나: {max_tokens_param!r}")
+
+    temperature = generation.get("temperature", 0.1)
+    if temperature is not None:
+        if isinstance(temperature, bool) or not isinstance(temperature, (int, float)) or not 0 <= temperature <= 2:
+            raise ConfigError(f"generation.temperature 는 0 ~ 2 또는 null (보내지 않음): {temperature!r}")
+        temperature = float(temperature)
+
+    server_type = server.get("type", "ollama")
+    if server_type not in SERVER_TYPES:
+        raise ConfigError(f"server.type 은 {', '.join(SERVER_TYPES)} 중 하나: {server_type!r}")
+
     reasoning = generation.get("reasoning_effort", "none")
     if reasoning is not None and not isinstance(reasoning, str):
         raise ConfigError("generation.reasoning_effort 는 문자열 또는 null")
@@ -158,6 +178,7 @@ def parse_config(data: dict, root: Path) -> BenchmarkConfig:
     return BenchmarkConfig(
         base_url=base_url,
         api_key_env=server.get("api_key_env") or None,
+        server_type=server_type,
         expected_context_length=int(server.get("expected_context_length", 8192)),
         models=models,
         regions=tuple(regions),
@@ -167,7 +188,8 @@ def parse_config(data: dict, root: Path) -> BenchmarkConfig:
         warmup_timeout_s=_positive(measurement.get("warmup_timeout_s", 300), "measurement.warmup_timeout_s"),
         connect_timeout_s=_positive(measurement.get("connect_timeout_s", 3), "measurement.connect_timeout_s"),
         max_tokens=max_tokens,
-        temperature=float(generation.get("temperature", 0.1)),
+        max_tokens_param=max_tokens_param,
+        temperature=temperature,
         reasoning_effort=reasoning,
         png_compress_level=png_level,
         manifest_path=path_of("manifest", "test/data/manifest.yaml"),

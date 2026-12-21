@@ -114,6 +114,9 @@ python tools/benchmark.py vram --duration 300
 ## 외부 엔드포인트 (선택)
 
 `server.base_url` 을 외부 OpenAI 호환 주소로 바꾸면 이미지 · 대사가 외부로 전송되므로 실행 때 확인을 받습니다.
+Ollama 가 아닌 서버는 `server.type: openai` 로 두면 Ollama 전용 조회 (버전 · VRAM · 모델 내리기) 를 건너뜁니다.
+OpenAI 새 모델처럼 `max_tokens` 를 받지 않는 서버는 `generation.max_tokens_param: max_completion_tokens` 로 바꿉니다.
+예시 설정: `config/benchmark-openai.yaml` (`python tools/benchmark.py run --config config/benchmark-openai.yaml`).
 API 키는 설정 파일에 쓰지 말고, `server.api_key_env` 에 환경 변수 이름을 적은 뒤 그 환경 변수나 `config/secrets.yaml` (저장소 제외) 에 넣습니다.
 
 ```yaml
@@ -141,6 +144,7 @@ tools/
   benchmark.py            측정 도구 실행 (run, vram)
   bench/                  측정 설정 · 진행 · 통계 · 보고서 · VRAM 기록 · Ollama 정보
 config/benchmark.yaml     측정 설정 (서버, 모델 후보, 영역, 축소)
+config/benchmark-openai.yaml  OpenAI 외부 모델 비교 측정 설정
 test/data/                측정용 슈퍼 단간론파2 스크린샷 목록 (manifest.yaml, 이미지는 저장소 제외)
 test/data_2x2/            슈퍼 단간론파 2x2 스크린샷 자리 (이미지는 저장소 제외)
 tests/                    pytest 시험

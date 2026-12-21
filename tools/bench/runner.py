@@ -109,6 +109,7 @@ class BenchmarkRunner:
             max_tokens=config.max_tokens,
             temperature=config.temperature,
             reasoning_effort=config.reasoning_effort,
+            max_tokens_param=config.max_tokens_param,
         )
 
     # -- 준비 -------------------------------------------------------------
@@ -236,11 +237,13 @@ class BenchmarkRunner:
             started_at=started_at.isoformat(timespec="seconds"),
             base_url=cfg.base_url,
             server_version=server_version,
+            server_kind="Ollama" if cfg.server_type == "ollama" else "OpenAI 호환 외부 서버",
             settings={
                 "runs_per_image": cfg.runs_per_image,
                 "timeout_s": cfg.timeout_s,
                 "warmup_timeout_s": cfg.warmup_timeout_s,
                 "max_tokens": cfg.max_tokens,
+                "max_tokens_param": cfg.max_tokens_param,
                 "temperature": cfg.temperature,
                 "reasoning_effort": cfg.reasoning_effort,
                 "png_compress_level": cfg.png_compress_level,

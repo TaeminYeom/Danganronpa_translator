@@ -15,16 +15,25 @@ from screen_translator.translation.model_client import ModelGenerationError, Mod
 from tests.fakes import FakeModelClient, FakeOllamaInfo, ok_response
 from tools.bench.config import parse_config
 from tools.bench.manifest import BenchmarkImage
-from tools.bench.ollama_info import LoadedModel
+from tools.bench.ollama_info import ExternalServerInfo, LoadedModel
 from tools.bench.runner import BenchmarkRunner
 
 
 def make_config(
-    tmp_path: Path, *, base_url="http://127.0.0.1:11501/v1", runs=3, scales=(1.0,), regions=None, models=("m1",)
+    tmp_path: Path,
+    *,
+    base_url="http://127.0.0.1:11501/v1",
+    runs=3,
+    scales=(1.0,),
+    regions=None,
+    models=("m1",),
+    server_type="ollama",
+    generation=None,
 ):
     return parse_config(
         {
-            "server": {"base_url": base_url, "expected_context_length": 8192},
+            "server": {"base_url": base_url, "type": server_type, "expected_context_length": 8192},
+            "generation": generation or {},
             "models": [{"name": m} for m in models],
             "regions": regions or {"full": {"x": 0, "y": 0, "width": 1, "height": 1}},
             "scales": list(scales),
@@ -172,6 +181,29 @@ def test_remote_url_requires_confirmation(tmp_path):
         tmp_path, FakeModelClient(lambda i: ok_response()), base_url="https://api.example.com/v1", confirm=lambda _: True
     )
     assert runner.run().started is True
+
+
+def test_external_openai_server_skips_ollama_queries_and_sends_completion_param(tmp_path):
+    client = FakeModelClient(lambda i: ok_response())
+    runner, lines = make_runner(
+        tmp_path,
+        client,
+        base_url="https://api.example.com/v1",
+        server_type="openai",
+        generation={"max_tokens_param": "max_completion_tokens"},
+        info=ExternalServerInfo(),
+        models=("a", "b"),
+        confirm=lambda _: True,
+    )
+    result = runner.run()
+
+    assert result.started is True
+    assert {r.outcome for r in result.runs} == {"ok"}
+    assert {options.max_tokens_param for _, options, _ in client.calls} == {"max_completion_tokens"}
+    assert not any("VRAM 에서 내렸습니다" in line for line in lines)
+    md = result.md_path.read_text(encoding="utf-8")
+    assert "OpenAI 호환 외부 서버" in md
+    assert "max_tokens_param=max_completion_tokens" in md
 
 
 def test_context_length_mismatch_warns(tmp_path):

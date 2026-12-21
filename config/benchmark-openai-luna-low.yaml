@@ -1,0 +1,45 @@
+# gpt-6-luna 사고 낮게 켜기 (reasoning_effort low) 비교 측정
+#   python tools/benchmark.py run --config config/benchmark-openai-luna-low.yaml
+# 같은 조건의 none 결과: config/benchmark-openai.yaml (data/benchmarks/20261222-001807)
+# 주의: 화면 이미지 · 대사가 OpenAI 로 전송됨 (NFR-08, 실행 때 확인). 응답 시간에 인터넷 · 서버 상황이 섞임
+# 키: config/secrets.yaml 의 api_keys.OPENAI_API_KEY 또는 같은 이름의 환경 변수 (값은 여기에 쓰지 않음)
+
+server:
+  base_url: https://api.openai.com/v1
+  type: openai                  # Ollama 전용 조회 (버전 · VRAM · 모델 내리기) 생략
+  api_key_env: OPENAI_API_KEY
+  expected_context_length: 8192 # Ollama 전용 값. openai 서버에서는 쓰지 않음
+
+models:
+  - name: gpt-6-luna
+    notes: "OpenAI GPT-6 Luna, reasoning_effort low"
+
+regions:
+  dialogue_stacked:
+    parts:
+      - {x: 0.0, y: 0.36, width: 0.08, height: 0.5, rotate: 90}
+      - {x: 0.0, y: 0.66, width: 1.0, height: 0.34}
+
+scales: [0.5]
+
+measurement:
+  runs_per_image: 3
+  timeout_s: 60
+  warmup_timeout_s: 300
+  connect_timeout_s: 3
+
+# 지원 값: none, low, medium, high, xhigh (2026-12-21 API 오류 문구로 확인)
+# 사고를 켜면 temperature 는 기본값 (1) 만 받으므로 보내지 않음 (null)
+# 사고 토큰도 max_completion_tokens 에 포함되므로 512 → 2048
+generation:
+  max_tokens: 2048
+  max_tokens_param: max_completion_tokens
+  temperature: null
+  reasoning_effort: "low"
+
+image:
+  png_compress_level: 1
+
+paths:
+  manifest: test/data/manifest.yaml
+  output_dir: data/benchmarks

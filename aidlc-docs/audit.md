@@ -1041,3 +1041,102 @@ gemma4:26b                                      001e5dafc3c7    18 GB     3 seco
 **Context**: CONSTRUCTION - Code Generation (latency-spike) 승인 대기 중, 저장소 업로드 준비
 
 ---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T15:13:01Z
+**User Input**: "푸시는 내가 했어. 
+마지막으로 openAI 키를 가지고 6.1 terra, 6.0 luna로도 한 번 테스트 해보고 싶은데 바로 가능하니? 어떻게 하면 되겠니?"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) · UserPromptSubmit hook
+
+---
+
+
+## OpenAI 외부 모델 측정 가능 여부 문의 (stage 밖 질문)
+**Timestamp**: 2026-12-21T15:13:01Z
+**User Input**: (hook 기록 2026-12-21T15:13:01Z)
+**AI Response**: "푸시는 사용자가 직접 함. 측정 도구를 OpenAI 주소로 바로 쓸 수 없는 이유 설명: 시작 시 Ollama 전용 조회 (/api/version, /api/ps, 모델 내리기) 를 부르므로 외부 주소에서는 '서버 없음' 으로 측정이 시작되지 않음. 모델 ID (gpt-6.1-terra, gpt-6-luna) 와 reasoning_effort none 지원은 웹 검색으로 확인, temperature · max_tokens 지원 여부는 확인 못 함. 필요한 변경 (Ollama 아닌 서버면 Ollama 조회 생략, 생성 옵션 조정, 별도 설정 파일), 키 설정 방법, 외부 전송 · 비교 시 주의점 안내. 코드 변경은 사용자 확인 뒤"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) 승인 대기 중
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T15:15:48Z
+**User Input**: "응, 고쳐서 진행해줘. 키는 screts.yaml에 넣었어"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T15:22:56Z
+**User Input**: "│warning: in the working copy of 'README.md', CRLF will be replaced by LF the next time Git touches it
+
+둘 중 어느쪽이 리눅스 형식이더라?"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) · UserPromptSubmit hook
+
+---
+
+
+## OpenAI 외부 모델 측정 (stage 밖 작업, Code Generation 승인 대기 중)
+**Timestamp**: 2026-12-21T15:15:48Z
+**User Input**: (hook 기록 2026-12-21T15:15:48Z) · 측정 중 추가 요청 "끝나면 gemma4랑 비교해서 정리해줘"
+**AI Response**: "브랜치 openai-bench. 시험 요청 (텍스트, 모델당 3회): 두 모델 모두 max_tokens 거부 · max_completion_tokens 요구, temperature 0.1 · reasoning_effort none 수용. 코드: 설정 server.type (ollama · openai) + ExternalServerInfo (Ollama 조회 생략), generation.max_tokens_param, 보고서 서버 표기, config/benchmark-openai.yaml, 시험 6개 추가 (151 passed). 콘솔 확인 (PT-SE1) 은 그대로 두고, 사용자가 승인한 이번 측정만 scratchpad 실행 스크립트로 확인에 예로 답함. 결과 20261222-001807: gpt-6.1-terra 중앙값 2.36 · p90 3.24초 불통과 (최대 15.92), 화자 60/60. gpt-6-luna 1.27 · 1.75초 통과, 형식 오류 2 (반복 대사 잘림), 소설형 화자 26/30. gemma4:26b (0.80 · 0.94, 60/60) 와 비교해 결정 변경 없음. model-comparison.md 8-2장 · 관련 파일, code-summary.md (파일 · CG-7 · 시험 수 · 결과), README.md 외부 엔드포인트 절 갱신. 커밋 안 함"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) 승인 대기 중
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T15:23:18Z
+**User Input**: "알아서 LF로 바꾸어 커밋된다는거니?"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) · UserPromptSubmit hook
+
+---
+
+
+## gpt-6-luna reasoning_effort 선택지 문의 (stage 밖 질문)
+**Timestamp**: 2026-12-21T15:24:48Z
+**User Input**: "luna 리즈닝 옵션이 뭐가 있더라? medium으로 켜본다면?"
+**AI Response**: "텍스트 시험 요청 3회 (이미지 없음): 잘못된 값으로 보낸 요청의 오류 문구에서 지원 값 확인 = none, low, medium, high, xhigh. medium 에서는 temperature 0.1 거부 (기본값 1 만 허용), temperature 를 빼면 정상. medium 측정에 필요한 변경 (temperature 생략 가능하게, max_completion_tokens 상향) 과 예상 (사고 시간만큼 느려짐, 3초 목표 위험) 안내, 측정 실행은 사용자 확인 뒤"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) 승인 대기 중
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T15:25:21Z
+**User Input**: "한 번 테스트 해보고 싶으니 진행해보자"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T15:27:55Z
+**User Input**: "low로도 병렬로 실행해봐. 이건 어차피 로컬모델 아니니까 같이 실행해도 되잖아"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T15:28:35Z
+**User Input**: "8~9초ㅋㅋㅋㅋㅋ 엄청나구나"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) · UserPromptSubmit hook
+
+---
+
+
+## gpt-6-luna reasoning_effort low · medium 측정 (stage 밖 작업)
+**Timestamp**: 2026-12-21T15:28:35Z
+**User Input**: (hook 기록 2026-12-21T15:25:21Z) · (hook 기록 2026-12-21T15:27:55Z) · (hook 기록 2026-12-21T15:28:35Z)
+**AI Response**: "temperature: null 이면 보내지 않게 수정 (GenerationOptions · 설정 검증), 시험 추가 156 passed. 설정 benchmark-openai-luna-medium.yaml · -luna-low.yaml (max_completion_tokens 2048). 사용자 요청대로 low 를 medium 과 병렬 실행 (같은 키). 결과: low 20261222-002805 = 2.44 · p90 5.29초 불통과, ok 60 · 화자 60/60. medium 20261222-002558 = 3.13 · 8.10초 불통과, 형식 오류 3 (반복 대사 화면에서 출력 한도 2048 소진). model-comparison.md 8-2장 · code-summary.md 갱신. 결정 변경 없음, 커밋 안 함"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) 승인 대기 중
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T15:32:42Z
+**User Input**: "main에 그냥 커밋해도 되겠지?"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) · UserPromptSubmit hook
+
+---
+
+
+## OpenAI 측정 변경 커밋 (stage 밖 작업)
+**Timestamp**: 2026-12-21T15:32:42Z
+**User Input**: (hook 기록 2026-12-21T15:32:42Z)
+**AI Response**: "openai-bench 브랜치에 커밋 뒤 main 으로 fast-forward 병합, 브랜치 삭제. 푸시는 사용자가 함"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) 승인 대기 중
+
+---

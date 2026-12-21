@@ -1,0 +1,44 @@
+# OpenAI 외부 모델 비교 측정 설정 (tools/benchmark.py run --config config/benchmark-openai.yaml)
+# 로컬 결정 조합 (gemma4:26b + dialogue_stacked + 0.5, model-decision.md) 과 같은 영역 · 축소로 비교
+# 주의: 화면 이미지 · 대사가 OpenAI 로 전송됨 (NFR-08, 실행 때 확인). 응답 시간에 인터넷 · 서버 상황이 섞임
+# 키: config/secrets.yaml 의 api_keys.OPENAI_API_KEY 또는 같은 이름의 환경 변수 (값은 여기에 쓰지 않음)
+
+server:
+  base_url: https://api.openai.com/v1
+  type: openai                  # Ollama 전용 조회 (버전 · VRAM · 모델 내리기) 생략
+  api_key_env: OPENAI_API_KEY
+  expected_context_length: 8192 # Ollama 전용 값. openai 서버에서는 쓰지 않음
+
+models:
+  - name: gpt-6.1-terra
+    notes: "OpenAI GPT-6.1 Terra"
+  - name: gpt-6-luna
+    notes: "OpenAI GPT-6 Luna"
+
+regions:
+  dialogue_stacked:
+    parts:
+      - {x: 0.0, y: 0.36, width: 0.08, height: 0.5, rotate: 90}
+      - {x: 0.0, y: 0.66, width: 1.0, height: 0.34}
+
+scales: [0.5]
+
+measurement:
+  runs_per_image: 3
+  timeout_s: 60
+  warmup_timeout_s: 300
+  connect_timeout_s: 3
+
+# 2026-12-21 시험 요청: 두 모델 모두 max_tokens 거부 (max_completion_tokens 요구), temperature 0.1 · reasoning_effort none 은 받음
+generation:
+  max_tokens: 512
+  max_tokens_param: max_completion_tokens
+  temperature: 0.1
+  reasoning_effort: "none"
+
+image:
+  png_compress_level: 1
+
+paths:
+  manifest: test/data/manifest.yaml
+  output_dir: data/benchmarks

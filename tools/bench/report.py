@@ -69,6 +69,7 @@ class SessionInfo:
     image_count: int
     models: list[ModelServerInfo] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
+    server_kind: str = "Ollama"
     stopped_reason: str = ""
     interrupted: bool = False
 
@@ -177,7 +178,7 @@ def write_summary_md(
         "## 측정 조건",
         "",
         f"- 게임 상태: 끔 (BR-U0-15)",
-        f"- 서버: {session.base_url} (Ollama {session.server_version or '?'})",
+        f"- 서버: {session.base_url} ({session.server_kind} {session.server_version or '?'})",
         f"- 측정 이미지: {session.image_count}장, 측정 기록 CSV: `{csv_path.name}`",
         f"- 설정: {', '.join(f'{k}={v}' for k, v in session.settings.items())}",
         f"- 실행 환경: {', '.join(f'{k} {v}' for k, v in library_versions().items())}",
