@@ -1,0 +1,79 @@
+# AI-DLC State Tracking
+
+## Project Information
+- **Project Type**: Brownfield
+- **Start Date**: 2026-12-21T10:11:32Z
+- **Current Stage**: CONSTRUCTION - Code Generation (latency-spike)
+
+## Workspace State
+- **Existing Code**: Yes
+- **Programming Languages**: Python
+- **Build System**: None (단일 스크립트, 의존성 파일 없음)
+- **Project Structure**: Single-script prototype
+- **Reverse Engineering Needed**: Yes
+- **Workspace Root**: D:/repo/translate_danganronpa
+
+## Code Location Rules
+- **Application Code**: Workspace root (NEVER in aidlc-docs/)
+- **Documentation**: aidlc-docs/ only
+- **Structure patterns**: See code-generation.md Critical Rules
+
+## Execution Plan Summary
+- **Total Stages**: 20
+- **Stages to Execute**: Application Design, Units Generation, Functional Design, NFR Requirements, NFR Design, Code Generation, Build and Test, Performance Validation (완료 5개 제외)
+- **Stages to Skip**: Infrastructure Design (인프라 없음, 로컬 실행), Deployment Pipeline · Deployment Execution (배포 대상 없음), Environment Provisioning (환경 준비됨), Observability Setup · Incident Response (운영 서비스 아님, 번역 기록 · 프로그램 내 오류 처리로 대체), Feedback & Optimization (운영 데이터 없음)
+
+## Stage Progress
+### 🔵 INCEPTION PHASE
+- [x] Workspace Detection
+- [x] Reverse Engineering
+- [x] Requirements Analysis
+- [x] User Stories
+- [x] Workflow Planning
+- [x] Application Design - EXECUTE
+- [x] Units Generation - EXECUTE
+
+### 🟢 CONSTRUCTION PHASE
+- [ ] Functional Design - EXECUTE
+- [ ] NFR Requirements - EXECUTE
+- [ ] NFR Design - EXECUTE
+- [ ] Infrastructure Design - SKIP
+- [ ] Code Generation - EXECUTE
+- [ ] Build and Test - EXECUTE
+
+### 🟡 OPERATIONS PHASE
+- [ ] Deployment Pipeline - SKIP
+- [ ] Environment Provisioning - SKIP
+- [ ] Deployment Execution - SKIP
+- [ ] Observability Setup - SKIP
+- [ ] Incident Response - SKIP
+- [ ] Performance Validation - EXECUTE
+- [ ] Feedback & Optimization - SKIP
+
+## Current Status
+- **Lifecycle Phase**: CONSTRUCTION
+- **Current Stage**: CONSTRUCTION - Code Generation (latency-spike)
+- **Next Stage**: Functional Design (core-pipeline)
+- **Status**: Part 2 Generation 완료 (계획 Step 1 ~ 14 모두 [x], 결정 기록 model-decision.md), Code Generation 완료 메시지 제시 · 사용자 승인 대기
+
+## Units (Construction 진행 순서)
+| Unit | 이름 | 구체화 | 상태 |
+|---|---|---|---|
+| U0 | latency-spike | 완료 | 진행 중 (Functional Design · NFR Requirements · NFR Design 완료, Code Generation 생성 완료 · 승인 대기, 결정: gemma4:26b) |
+| U1 | core-pipeline | 완료 | 대기 |
+| U2 | translation-quality | 완료 | 대기 |
+| U3 | control-storage | 완료 | 대기 |
+| U4 | menu-item-screens | 완료 | 대기 |
+| U5 | overlay | 필요 | 대기 |
+| U6 | class-trial | 필요 | 대기 |
+
+## Reverse Engineering Status
+- [x] Reverse Engineering - Completed on 2026-12-21T10:12:45Z
+- **Artifacts Location**: aidlc-docs/inception/reverse-engineering/
+
+## Extension Configuration
+| Extension | Enabled | Decided At |
+|---|---|---|
+| Security Baseline | No | Requirements Analysis |
+| Resiliency Baseline | No | Requirements Analysis |
+| Property-Based Testing | No | Requirements Analysis |

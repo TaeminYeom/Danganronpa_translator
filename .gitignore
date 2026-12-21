@@ -1,0 +1,21 @@
+# 비밀 설정 (API 키) - 저장소에 올리지 않음 (AC-06-3)
+config/secrets.yaml
+
+# 실행 환경
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# 실행 결과 (측정 결과, 기록, 캐시)
+/data/
+
+# 게임 스크린샷 - 저작권 때문에 공개 저장소에 올리지 않음 (목록 manifest.yaml · 안내 README.md 만 올림)
+test/**/*.jpg
+test/**/*.jpeg
+test/**/*.png
+test/**/*.webp
+
+# AI-DLC 규칙 · Claude Code 스킬 · 훅 - 외부에서 받은 자료라 공개 저장소에 올리지 않음 (로컬에만 둠)
+.aidlc-rule-details/
+.claude/

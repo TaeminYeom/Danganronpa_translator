@@ -1,0 +1,79 @@
+# U0 응답 시간 측정 설정 (tools/benchmark.py)
+# 근거: aidlc-docs/construction/latency-spike/ (BR-U0-xx, NFR-U0-xx, PT-xx)
+# 상대 경로는 프로젝트 루트 기준
+
+server:
+  base_url: http://127.0.0.1:11501/v1   # OpenAI 호환 주소 (Ollama /v1)
+  api_key_env: null                      # 원격 주소면 키를 담은 환경 변수 이름 (값은 여기에 쓰지 않음)
+  expected_context_length: 8192          # OLLAMA_CONTEXT_LENGTH 와 같아야 함 (다르면 경고)
+
+models:
+  - name: orcarouter/Qwen3.8-27B-Uncensored:latest
+    notes: "think 끄기 = reasoning_effort none (NFR Requirements 확인 측정)"
+  # 비교 후보 (Step 14, 사용자가 받음). gemma3 기반 번역 조정 모델, 이미지 입력 지원 · think 없음 (reasoning_effort 무시됨)
+  - name: TranslateGemma:12b-it-q8_0
+    notes: "gemma3 12.2B Q8_0"
+  - name: TranslateGemma:4b-it-q8_0
+    notes: "gemma3 4.3B Q8_0"
+  - name: TranslateGemma:latest
+    notes: "gemma3 4.3B Q4_K_M"
+  - name: TranslateGemma:27b-it-q4_K_M
+    notes: "gemma3 27.4B Q4_K_M"
+  # qwen35 기반 번역 조정 모델, 이미지 입력 · think 있음 (reasoning_effort none 으로 꺼짐 확인)
+  - name: hf.co/IndexTeam/Index-Translate-9B-GGUF:Q8_0
+    notes: "qwen35 9.2B Q8_0"
+  # MoE (전문가 256개 중 8개), 이미지 입력 · think 있음. 파일 34.4 GiB, 적재 21,155 MB (VRAM 상한 19,268 MB 초과)
+  - name: qwen4:35b-a3b
+    notes: "qwen4exp 35B-A3B Q4_K_M"
+  # MoE (전문가 128개 중 8개, 활성 약 3.8B), 이미지 입력 · think 있음. Ollama /api/ps 가 크기를 1.3 GB 로 잘못 보고함 (실제 약 19.2 GB, nvidia-smi 차이로 확인)
+  - name: gemma4:26b
+    notes: "gemma4 25.2B (26B-A4B) Q4_K_M"
+
+# 비율 좌표 (0 ~ 1). U1 에서 profiles/sdr2/profile.yaml 로 옮김 (NFR Design Q15 B)
+regions:
+  full:
+    x: 0.0
+    y: 0.0
+    width: 1.0
+    height: 1.0
+  # 화자 + 대사: 소설형 (가로 화자 이름 + 대사) 과 대사창형 (왼쪽 세로 화자 이름 + 아래 대사창) 을 모두 포함
+  # 세로 화자 이름 (예: ヒナタ ハジメ) 이 화면 높이 약 0.42 부터 시작 → 여유를 두고 0.38
+  dialogue_box:
+    x: 0.0
+    y: 0.38
+    width: 1.0
+    height: 0.62
+  # 이름 띠 회전 + 아래 띠 (Step 14 비교 측정 변형 C): 캐릭터 그림을 빼고 세로 이름을 가로 글씨로 보냄
+  # 위 조각 = 대사창형 왼쪽 이름 띠 (글자가 반시계 90° 눕혀 있음) → 시계 방향 90° 회전
+  # 아래 조각 = 소설형 이름 · 대사와 대사창형 대사창이 모두 들어가는 아래 띠
+  dialogue_stacked:
+    parts:
+      - {x: 0.0, y: 0.36, width: 0.08, height: 0.5, rotate: 90}
+      - {x: 0.0, y: 0.66, width: 1.0, height: 0.34}
+
+# 0.33: 첫 측정 (20261221-212329) 에서 통과 조합이 없어 추가 (BR-U0-08 · 24)
+scales: [1.0, 0.5, 0.33]
+
+measurement:
+  runs_per_image: 3
+  timeout_s: 60
+  warmup_timeout_s: 300
+  connect_timeout_s: 3
+
+generation:
+  max_tokens: 512
+  temperature: 0.1
+  reasoning_effort: "none"
+
+image:
+  png_compress_level: 1
+
+paths:
+  manifest: test/data/manifest.yaml
+  output_dir: data/benchmarks
+
+vram:
+  total_mb: 24576
+  margin_mb: 1536
+  duration_s: 600
+  interval_s: 1

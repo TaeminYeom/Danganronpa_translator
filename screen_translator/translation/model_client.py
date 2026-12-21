@@ -1,0 +1,269 @@
+"""C08 ModelClient - OpenAI 호환 `/v1/chat/completions` 호출 (U0 첫 버전).
+
+설계 근거: AC-06-1, AC-06-2, NFR-U0-02 · 04 · 14, PT-R1 · R2 · P4 · P5 · P6 · P8.
+- 요청은 한 번만 보낸다 (SDK 재시도 끔). 재시도는 호출하는 쪽이 정한다 (PT-R1)
+- 연결 제한 + 요청 전체 마감 시각의 2단계 제한 시간 (PT-R2)
+- 항상 스트리밍으로 받아 첫 토큰 시간 · 전체 시간을 잰다 (PT-P4)
+"""
+
+from __future__ import annotations
+
+import base64
+import time
+from dataclasses import dataclass, field
+from typing import Any, Callable, Protocol, Sequence
+
+import httpx2
+import openai
+from openai import OpenAI
+
+
+# ---------------------------------------------------------------------------
+# 자료형
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ImagePart:
+    """메시지에 넣을 이미지 1장."""
+
+    data: bytes
+    mime: str = "image/png"
+
+    def to_data_url(self) -> str:
+        return f"data:{self.mime};base64,{base64.b64encode(self.data).decode('ascii')}"
+
+
+@dataclass(frozen=True)
+class ChatMessage:
+    """모델 요청 메시지."""
+
+    role: str
+    text: str
+    images: tuple[ImagePart, ...] = ()
+
+
+@dataclass(frozen=True)
+class GenerationOptions:
+    """생성 옵션. 기본값은 NFR-U0-02 · 04, PT-P8."""
+
+    max_tokens: int = 512
+    temperature: float = 0.1
+    reasoning_effort: str | None = "none"
+
+
+@dataclass(frozen=True)
+class EndpointConfig:
+    """서버 주소 · 모델 · 키 · 제한 시간. 키는 문자열 표현에 나오지 않는다 (PT-SE2)."""
+
+    base_url: str
+    model: str
+    api_key: str = field(default="", repr=False)
+    connect_timeout_s: float = 3.0
+    timeout_s: float = 60.0
+
+
+@dataclass(frozen=True)
+class ModelResponse:
+    """모델 응답 원문과 시간 · 토큰 정보."""
+
+    text: str
+    reasoning_chars: int
+    elapsed_s: float
+    first_token_s: float | None
+    input_tokens: int | None
+    cached_tokens: int | None
+    output_tokens: int | None
+    finish_reason: str | None
+
+
+# ---------------------------------------------------------------------------
+# 예외
+# ---------------------------------------------------------------------------
+
+
+class ModelError(Exception):
+    """모델 호출 실패의 공통 부모."""
+
+
+class ModelUnavailable(ModelError):
+    """서버에 연결할 수 없음 (꺼짐, 연결 끊김)."""
+
+
+class ModelTimeout(ModelError):
+    """제한 시간 초과."""
+
+
+class ModelGenerationError(ModelError):
+    """서버가 응답 도중 오류를 보냄 (예: Ollama "token repeat limit reached" 로 생성 중단)."""
+
+
+class ModelHTTPError(ModelError):
+    """서버가 오류 상태 코드로 응답함."""
+
+    def __init__(self, status_code: int, message: str) -> None:
+        super().__init__(f"HTTP {status_code}: {message}")
+        self.status_code = status_code
+
+
+# ---------------------------------------------------------------------------
+# 인터페이스
+# ---------------------------------------------------------------------------
+
+
+class ModelClient(Protocol):
+    """모델 호출 인터페이스. 파이프라인 · 측정 도구는 이것만 쓴다."""
+
+    def chat(
+        self,
+        messages: Sequence[ChatMessage],
+        options: GenerationOptions,
+        *,
+        timeout_s: float | None = None,
+    ) -> ModelResponse: ...
+
+
+# ---------------------------------------------------------------------------
+# OpenAI 호환 구현
+# ---------------------------------------------------------------------------
+
+
+def _to_openai_message(message: ChatMessage) -> dict[str, Any]:
+    if not message.images:
+        return {"role": message.role, "content": message.text}
+    content: list[dict[str, Any]] = [{"type": "text", "text": message.text}]
+    for image in message.images:
+        content.append({"type": "image_url", "image_url": {"url": image.to_data_url()}})
+    return {"role": message.role, "content": content}
+
+
+def _reasoning_text(delta: Any) -> str:
+    """스트림 조각의 사고 글. Ollama 는 `reasoning`, 일부 서버는 `reasoning_content` 로 보낸다."""
+    for name in ("reasoning", "reasoning_content"):
+        value = getattr(delta, name, None)
+        if value is None:
+            extra = getattr(delta, "model_extra", None) or {}
+            value = extra.get(name)
+        if isinstance(value, str) and value:
+            return value
+    return ""
+
+
+class OpenAICompatibleClient:
+    """OpenAI 호환 서버 (Ollama `/v1`, 외부 엔드포인트) 호출."""
+
+    def __init__(
+        self,
+        endpoint: EndpointConfig,
+        *,
+        http_client: httpx2.Client | None = None,
+        clock: Callable[[], float] = time.perf_counter,
+    ) -> None:
+        self._http_client = http_client
+        self._clock = clock
+        self._endpoint = endpoint
+        self._client = self._make_client(endpoint)
+
+    def _make_client(self, endpoint: EndpointConfig) -> OpenAI:
+        # 주소 하나에 클라이언트 1개를 만들어 재사용 (PT-P5). 재시도 끔 (PT-R1)
+        return OpenAI(
+            base_url=endpoint.base_url,
+            api_key=endpoint.api_key or "local-no-key",
+            max_retries=0,
+            timeout=httpx2.Timeout(endpoint.timeout_s, connect=endpoint.connect_timeout_s),
+            http_client=self._http_client,
+        )
+
+    @property
+    def endpoint(self) -> EndpointConfig:
+        return self._endpoint
+
+    def reconfigure(self, endpoint: EndpointConfig) -> None:
+        """서버 · 모델 교체 (즉시 적용)."""
+        self._endpoint = endpoint
+        self._client = self._make_client(endpoint)
+
+    def chat(
+        self,
+        messages: Sequence[ChatMessage],
+        options: GenerationOptions,
+        *,
+        timeout_s: float | None = None,
+    ) -> ModelResponse:
+        deadline_s = timeout_s if timeout_s is not None else self._endpoint.timeout_s
+        kwargs: dict[str, Any] = {
+            "model": self._endpoint.model,
+            "messages": [_to_openai_message(m) for m in messages],
+            "max_tokens": options.max_tokens,
+            "temperature": options.temperature,
+            "stream": True,
+            "stream_options": {"include_usage": True},
+            "timeout": httpx2.Timeout(deadline_s, connect=self._endpoint.connect_timeout_s),
+        }
+        if options.reasoning_effort is not None:
+            kwargs["reasoning_effort"] = options.reasoning_effort
+
+        start = self._clock()
+        texts: list[str] = []
+        reasoning_chars = 0
+        first_token_s: float | None = None
+        usage: Any = None
+        finish_reason: str | None = None
+
+        try:
+            stream = self._client.chat.completions.create(**kwargs)
+            try:
+                for chunk in stream:
+                    now = self._clock()
+                    if now - start > deadline_s:
+                        raise ModelTimeout(f"응답이 {deadline_s:g}초 안에 끝나지 않음")
+                    if getattr(chunk, "usage", None) is not None:
+                        usage = chunk.usage
+                    for choice in chunk.choices or []:
+                        delta = choice.delta
+                        content = (getattr(delta, "content", None) or "") if delta else ""
+                        reasoning = _reasoning_text(delta) if delta else ""
+                        if first_token_s is None and (content or reasoning):
+                            first_token_s = now - start
+                        if content:
+                            texts.append(content)
+                        reasoning_chars += len(reasoning)
+                        if choice.finish_reason:
+                            finish_reason = choice.finish_reason
+            finally:
+                stream.close()
+        except ModelError:
+            raise
+        except openai.APITimeoutError as exc:
+            raise ModelTimeout(f"제한 시간 초과: {exc}") from exc
+        except openai.APIConnectionError as exc:
+            raise ModelUnavailable(f"서버 연결 실패: {exc}") from exc
+        except openai.APIStatusError as exc:
+            raise ModelHTTPError(exc.status_code, str(exc.message)) from exc
+        except httpx2.TimeoutException as exc:
+            raise ModelTimeout(f"제한 시간 초과: {exc}") from exc
+        except httpx2.TransportError as exc:
+            raise ModelUnavailable(f"서버 연결 끊김: {exc}") from exc
+        except openai.APIError as exc:
+            # 스트림 도중 서버가 보낸 오류 (위의 연결 · 시간 · 상태 코드 오류가 아닌 나머지)
+            raise ModelGenerationError(f"서버가 생성 도중 오류를 보냄: {exc.message}") from exc
+
+        elapsed_s = self._clock() - start
+        if elapsed_s > deadline_s:
+            raise ModelTimeout(f"응답이 {deadline_s:g}초 안에 끝나지 않음")
+
+        input_tokens = getattr(usage, "prompt_tokens", None) if usage else None
+        output_tokens = getattr(usage, "completion_tokens", None) if usage else None
+        details = getattr(usage, "prompt_tokens_details", None) if usage else None
+        cached_tokens = getattr(details, "cached_tokens", None) if details else None
+
+        return ModelResponse(
+            text="".join(texts),
+            reasoning_chars=reasoning_chars,
+            elapsed_s=elapsed_s,
+            first_token_s=first_token_s,
+            input_tokens=input_tokens,
+            cached_tokens=cached_tokens,
+            output_tokens=output_tokens,
+            finish_reason=finish_reason,
+        )

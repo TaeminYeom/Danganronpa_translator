@@ -1,0 +1,156 @@
+# 측정 이미지 목록 (BR-U0-01 ~ 04). AI 가 화면을 보고 작성, 사용자가 확인한 뒤 confirmed_by_user: true 로 바꿈
+# screen_type: Application Design 의 화면 종류 (dialogue, menu, item, evidence, trial, unknown) 를 씀
+#   unknown = 어느 종류에도 속하지 않는 드문 화면 (인물 소개, 시스템 도움말 등). 앱에서는 UnknownHandler 가 VLM 에게 판별 + 번역을 맡김
+# 대사 형태 (note): 소설형 = 가로 화자 이름 + 대사 / 대사창형 = 왼쪽 세로 화자 이름 + 아래 대사창
+# 2X2 스크린샷 (test/data_2x2/a.webp, 제목 없음.webp) 은 이 목록에 넣지 않음 (BR-U0-04)
+# 스크린샷 파일 (*.jpg) 은 저작권 때문에 저장소에 올리지 않음 (.gitignore). 같은 이름으로 직접 찍은 화면을 넣어 씀
+
+confirmed_by_user: true
+
+images:
+  - file: 20261221202618_1.jpg
+    game: sdr2
+    screen_type: menu
+    use_in_benchmark: false
+    note: "메인 메뉴 (아래 설명 문구 ストーリーを最初から始めます。) - U4 시험용"
+  - file: 20261221202632_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    note: "소설형, 검은 배경, 聞こえる……？"
+  - file: 20261221202642_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    note: "소설형, …だいぶ参ってるみたいだね？"
+  - file: 20261221202645_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    note: "소설형, 하늘색 글자 2줄 (속마음)"
+  - file: 20261221202717_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    note: "소설형, 하늘색 글자 2줄, 숫자 포함"
+  - file: 20261221202735_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    note: "소설형, 강조 용어 “夢” (노란색)"
+  - file: 20261221202738_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    note: "소설형, ずっと 반복 2줄"
+  - file: 20261221202759_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    note: "소설형, 교실 배경 인물 여럿"
+  - file: 20261221202800_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    note: "소설형, 강조 용어 “新入生” (노란색)"
+  - file: 20261221202805_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    note: "대사창형, 세로 화자 ???, 1줄"
+  - file: 20261221202806_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    note: "대사창형, 하늘색 글자 2줄"
+  - file: 20261221202812_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    note: "대사창형, 하늘색 글자 2줄 (서술)"
+  - file: 20261221202815_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    note: "소설형, 하늘색 글자 2줄"
+  - file: 20261221202821_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    note: "대사창형, 2줄"
+  - file: 20261221202914_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ウサミ"
+    note: "대사창형, 1줄 (NFR Requirements 확인 측정에 쓴 이미지)"
+  - file: 20261221202935_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ウサミ"
+    note: "대사창형 (노란 띠), 1줄"
+  - file: 20261221203020_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: ""
+    note: "소설형, 화자 없음 (나레이션, 초록 글자 2줄)"
+  - file: 20261221203048_1.jpg
+    game: sdr2
+    screen_type: unknown
+    use_in_benchmark: false
+    note: "인물 소개 화면 (コマエダ ナギト, 超高校級の幸運) - 대사 없음"
+  - file: 20261221203054_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "コマエダ ナギト"
+    note: "대사창형, 1줄"
+  - file: 20261221203056_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "コマエダ ナギト"
+    note: "대사창형, 2줄"
+  - file: 20261221203111_1.jpg
+    game: sdr2
+    screen_type: unknown
+    use_in_benchmark: false
+    note: "시스템 도움말 창 (探索（会話）) - 대사 아님"
+  - file: 20261221203119_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    note: "대사창형, 1줄"
+  - file: 20261221203131_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: false
+    speaker: "ヒナタ ハジメ"
+    note: "대사창형이지만 대사 글자가 비어 있음 (위에 획득 알림) - 측정 제외"
+  - file: 20261221203139_1.jpg
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ウサミ"
+    note: "대사창형, 2줄"
+  - file: 20261221203205_1.jpg
+    game: sdr2
+    screen_type: menu
+    use_in_benchmark: false
+    note: "전자생도수첩 통신부 (狛枝 凪斗 프로필), 수첩 메뉴 화면 - U4 시험용"

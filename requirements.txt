@@ -1,0 +1,5 @@
+openai==3.74.1
+httpx2==2.18.1
+pillow==13.0.0
+PyYAML==6.0.5
+pytest==9.2.0
