@@ -30,7 +30,7 @@
 - **포함 컴포넌트**: C08 ModelClient (OpenAI 호환 구현, 첫 버전), C05 DialogueHandler 의 영역 자르기 · 축소 · 요청 구성 · 결과 해석 (첫 버전), `tools/benchmark.py` (기존 `translate.py` 정리)
 - **할 일**:
   - Ollama `/v1/chat/completions` 로 이미지 요청 · JSON 응답 확인, think 끄기 방법 실측, 서버 설정 (`OLLAMA_KEEP_ALIVE=-1`, 문맥 길이) 확인
-  - 저장된 스크린샷 (사용자가 찍은 2560x1440 게임 스크린샷 `test/data/*.jpg` 25장, 기존 `a.webp`, `제목 없음.webp`) 으로 조합별 측정: 전체 화면 / 대사창만, 축소 비율, 모델 후보
+  - 저장된 스크린샷 (사용자가 찍은 2560x1440 게임 스크린샷 `test/data/*.jpg` 25장. 기존 `a.webp`, `제목 없음.webp` 는 2X2 화면이라 제외, BR-U0-04) 으로 조합별 측정: 전체 화면 / 대사창만, 축소 비율, 모델 후보
   - 게임 실행 중 게임 · Windows 최대 VRAM 측정 → 모델 VRAM 상한 산출 (AC-07-5)
   - 측정 결과와 결정 (모델, 영역, 축소) 을 문서로 남김
 - **완료 기준**: 측정 표와 결정 기록 존재, `tools/benchmark.py` 실행 가능, ModelClient · DialogueHandler 단독 시험 통과
@@ -39,15 +39,16 @@
 ## U1 core-pipeline (기본 번역 흐름)
 
 - **목적**: 처음으로 "게임을 켜 두면 자동으로 번역이 뜨는" 상태를 만듦
-- **포함 컴포넌트 · 서비스**: C01 ConfigStore (읽기 · 검증 · 기본값, 감시 제외), C02 ScreenCapturer, C03 ChangeDetector, C05 ScreenHandler 인터페이스 · HandlerRegistry · DialogueHandler, C08 ModelClient (U0 결과 반영), C12 Display 인터페이스 · TranslationWindow, C13 HotkeyManager · S2 ControlService ("현재 화면 다시 번역" 동작만), S1 TranslationPipeline (캐시 · 용어집 · 문맥 · 기록 없이 기본 흐름, 최신 우선 큐, 오류 표시), S4 AppBootstrap (`main.py`)
-- **보조 도구**: 플레이 녹화 도구 (`tools/`, 화면과 단축키를 누른 시점을 함께 저장. 녹화 자료는 저작권 때문에 저장소에 올리지 않음)
+- **포함 컴포넌트 · 서비스**: C01 ConfigStore (읽기 · 검증 · 기본값, 감시 제외), C02 ScreenCapturer, C03 ChangeDetector, C04 ScreenClassifier (첫 버전: 대사 화면인지 아닌지만 판별), C05 ScreenHandler 인터페이스 · HandlerRegistry · DialogueHandler, C08 ModelClient (U0 결과 반영), C12 Display 인터페이스 · TranslationWindow, C13 HotkeyManager · S2 ControlService ("현재 화면 다시 번역" 동작만), S1 TranslationPipeline (캐시 · 용어집 · 문맥 · 기록 없이 기본 흐름, 최신 우선 큐, 오류 표시), S4 AppBootstrap (`main.py`)
+- **보조 도구**: 플레이 녹화 도구 (`tools/`, 화면과 단축키를 누른 시점을 함께 저장. 녹화 자료는 저작권 때문에 저장소에 올리지 않음). 근거: FR-03, NFR-07 (변화 감지를 게임 없이 시험, AC-07-7)
 - **진행 순서** (2026-12-22 변경, 자동 감지 기준이 까다로운 부분이라 나머지 흐름과 분리해 확인):
   1. **수동 번역**: 단축키를 누르면 현재 대사를 캡처 → 번역 → 번역 창에 표시 (AC-13-1)
   2. **녹화**: 수동 번역으로 플레이하며 화면과 단축키 시점을 저장. 일반 진행, 빠른 넘기기, 오토 모드, 화자 없는 대사, 메뉴 여닫기를 포함
   3. **자동 인식**: 녹화 자료로 C03 판정 규칙을 정하고 재생 시험을 통과한 뒤 켬. 수동 단축키는 그대로 남김
+- **대사가 아닌 화면** (U4 전까지): 자동 번역을 하지 않음. 수동 단축키를 누르면 화면 종류와 상관없이 대사 영역만 DialogueHandler 로 번역
 - **데이터**: `config/settings.yaml`, `profiles/sdr2/profile.yaml` (캡처 대상, 대사창 영역), `requirements.txt`
 - **완료 기준**: `python main.py --profile sdr2` 로 실행해 대사 화면에서 번역 창에 화자 · 번역이 표시됨 (수동 단축키 · 자동 모두), 서버가 꺼져도 종료되지 않음
-- **자동 인식 완료 기준** (녹화한 대사 구간 재생): 끝까지 표시된 대사의 번역 누락 0건, 같은 대사의 중복 요청 0건, 타이핑 도중 화면을 최종 번역으로 표시한 경우 0건. 응답 시간 (AC-07-4) 의 최종 확인은 그대로 U3 끝
+- **자동 인식 완료 기준** (녹화한 대사 구간 재생): 다 나타난 대사를 감지하지 못한 경우 0건 (감지했지만 최신 우선 큐에서 더 새로운 대사에 밀려 번역하지 않은 것은 세지 않음), 같은 대사를 자동으로 두 번 이상 요청한 경우 0건, 대사가 아닌 화면을 자동으로 번역한 경우 0건, 타이핑 도중 화면을 최종 번역으로 표시한 경우 0건. 응답 시간 (AC-07-4) 의 최종 확인은 그대로 U3 끝
 - **설계 입력**: U0 에서 넘긴 항목과 확인 결과는 `aidlc-docs/construction/latency-spike/model-decision.md` 5장
 
 ## U2 translation-quality (번역 품질)
@@ -61,12 +62,12 @@
 
 - **목적**: 플레이 중 조작과 기록 · 캐시, 설정 즉시 적용으로 E1 을 완성하고 실제 플레이로 확인
 - **포함 컴포넌트 · 서비스**: C11 TranslationStore (SQLite, 후보 내보내기), C13 HotkeyManager · S2 ControlService 의 나머지 동작 (켜기 · 끄기, 원문 보기), S3 ConfigReloadService + C01 파일 감시, C09 QualityReviewer, C08 외부 엔드포인트 · API 키 처리, U2 컴포넌트를 S1 에 연결
-- **완료 기준**: E1 의 모든 스토리 연결 · 실행 가능, US-18 플레이 확인 (프롤로그 ~ 챕터 1 일반 대사) 수행
+- **완료 기준**: E1 의 모든 스토리와 U3 에 배정된 E0 의 AC (AC-02-4, AC-06-3, AC-06-4) 연결 · 실행 가능, 캐시를 붙인 뒤 수동 번역이 캐시를 쓰지 않는 것 재확인 (AC-13-1), US-18 플레이 확인 (프롤로그 ~ 챕터 1 일반 대사) 수행
 
 ## U4 menu-item-screens (메뉴 · 아이템) - E2 마지막 unit
 
 - **목적**: 대사가 아닌 화면 번역
-- **포함 컴포넌트**: C04 ScreenClassifier (특징 비교), MenuHandler, ItemHandler (증거품 포함), UnknownHandler (판별 실패 → VLM 판별), 프로필에 화면 종류별 특징 · 영역 추가
+- **포함 컴포넌트**: C04 ScreenClassifier 확장 (U1 의 대사 여부 판별에 메뉴 · 아이템 · 증거품 구분 추가, 특징 비교), MenuHandler, ItemHandler (증거품 포함), UnknownHandler (판별 실패 → VLM 판별), 프로필에 화면 종류별 특징 · 영역 추가
 - **완료 기준**: 메뉴 · 아이템 · 증거품 화면에서 번역이 표시되고, 대사 화면 번역이 그대로 동작
 
 ## U5 overlay (오버레이) - E3, 구체화 필요

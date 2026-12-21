@@ -32,7 +32,7 @@ screen_translator/
   pipeline     S1 TranslationPipeline
 profiles/sdr2/  profile.yaml, glossary.yaml, 판별용 기준 이미지
 config/         settings.yaml, secrets.yaml (저장소 제외)
-tools/benchmark.py
+tools/          benchmark.py (응답 시간 측정), 플레이 녹화 도구 (U1)
 ```
 
 - 모듈 나눔은 제안이며, 파일 단위 구성은 Code Generation 에서 확정
@@ -40,7 +40,8 @@ tools/benchmark.py
 ## 핵심 흐름 (S1)
 
 ```
-캡처 -> 변화 판정 (안정됨) -> 종류 판별 -> [작업 큐, 최신 우선]
+자동: 캡처 -> 변화 판정 (안정됨) -> 종류 판별 -> [작업 큐, 최신 우선]
+수동: 단축키 -> 캡처 스레드가 현재 화면 1회 캡처 (캐시 무시) -> [작업 큐]
 -> 처리기: 캐시 조회 -> (적중 아니면) 용어집 + 문맥 + 이미지로 요청 -> 모델 호출 -> 결과 검증 (1회 재요청)
 -> (선택) 품질 평가 · 재번역 -> 화자 표기 변환 · 불일치 검사 · 후보 추출
 -> 기록 · 캐시 · 후보 저장 -> [표시 큐] -> 번역 창
@@ -51,7 +52,7 @@ tools/benchmark.py
 | 지점 | 인터페이스 | 지금 구현 | 이후 |
 | --- | --- | --- | --- |
 | 게임 정보 | 프로필 YAML | 슈퍼 단간론파2 | 2X2 프로필 |
-| 화면 종류 | ScreenHandler | 대사, 미판별 | 메뉴 · 아이템 (E2), 학급재판 (E4) |
+| 화면 종류 | ScreenHandler | 대사 (U1) | 미판별 · 메뉴 · 아이템 (E2, U4), 학급재판 (E4) |
 | 표시 | Display | TranslationWindow | Overlay (E3) |
 | 모델 서버 | ModelClient + 엔드포인트 설정 | Ollama `/v1` | 다른 로컬 도구, 외부 엔드포인트 (설정만) |
 

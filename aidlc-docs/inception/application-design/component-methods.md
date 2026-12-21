@@ -18,7 +18,7 @@
 | `GlossaryEntry` | `source`, `target`, `category` | 용어집 항목 |
 | `Mismatch` | `source`, `expected`, `found` | 용어집 불일치 |
 | `Candidate` | `source`, `translation`, `kind`, `first_seen` | 고유명사 후보 |
-| `LogRecord` | 시각, 프로필, 화면 종류, 화자, 원문, 번역, 소요 시간, 재번역 횟수, 불일치, 캐시 적중 여부 | 번역 기록 1건 |
+| `LogRecord` | 시각, 프로필, 화면 종류, 화자, 원문, 번역, 소요 시간, 재번역 횟수, 불일치, 캐시 적중 여부, 자동 · 수동 구분 | 번역 기록 1건 |
 | `Settings` / `Profile` | 설정 · 프로필 값 묶음 | C01 이 만드는 검증된 객체 |
 | `DisplayStatus` | `ON`, `OFF`, `ERROR(메시지)` | 표시 상태 |
 
@@ -44,7 +44,8 @@
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
 | `update(frame: Frame) -> ChangeState` | 프레임 → 판정 | 변화 · 안정 판정 |
-| `reset() -> None` | - | 기준 초기화 (다시 번역 · 설정 변경 시) |
+| `reset() -> None` | - | 기준 초기화 (설정 변경 시) |
+| `mark_handled(frame: Frame) -> None` | 수동 번역한 프레임 → - | 다 나타난 대사면 같은 대사를 다시 `STABLE` 로 알리지 않음. 나타나는 중이면 완료 알림은 그대로 함 |
 | `reconfigure(watch_region: Region, params: DetectParams) -> None` | 감시 영역 · 판정 값 → - | 즉시 적용 |
 
 ## C04 ScreenClassifier
@@ -113,7 +114,7 @@
 | `cache_put(key: str, result: TranslationResult) -> None` | 키 · 결과 → - | 캐시 저장 |
 | `add_candidates(items: list[Candidate]) -> int` | 후보 → 새로 추가된 수 | 중복 제외 저장 |
 | `export_candidates(path: Path) -> None` | 경로 → - | 후보 텍스트 내보내기 |
-| `latency_stats(since: datetime \| None = None) -> LatencyStats` | 기간 → 3초 이내 비율 등 | AC-15-2, AC-07-4 확인 |
+| `latency_stats(since: datetime \| None = None) -> LatencyStats` | 기간 → 3초 이내 비율 등 (자동 · 수동 따로) | AC-15-2, AC-07-4 확인 (AC-07-4 는 자동 번역 기준) |
 
 ## C12 Display (인터페이스)
 

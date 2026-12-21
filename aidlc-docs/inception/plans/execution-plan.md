@@ -12,7 +12,7 @@
 ### 변경 영향 평가
 - **사용자에게 보이는 변경**: Yes - 번역 창, 단축키, 자동 번역, 용어집 · 후보 파일, 이후 오버레이
 - **구조 변경**: Yes - 단일 스크립트 → 캡처 · 감지 · 번역 · 표시 · 프로필 · 저장 모듈로 분리
-- **데이터 모델 변경**: Yes (신규) - 프로필 · 설정 · 용어집 · 후보 · 번역 기록 · 캐시 파일 형식 정의 필요 (DB 없음)
+- **데이터 모델 변경**: Yes (신규) - 프로필 · 설정 · 용어집 · 후보 · 번역 기록 · 캐시 형식 정의 필요 (기록 · 캐시 · 후보는 SQLite 파일 1개, Application Design Q7 A)
 - **API 변경**: Yes (호출 측) - Ollama API 외에 OpenAI 호환 `/v1/chat/completions` 호출 추가. 이 프로그램이 제공하는 API 는 없음
 - **NFR 영향**: Yes - 응답 시간 3초 (NFR-01), 게임과 GPU 공유 · FPS 80% (NFR-02), 대기 CPU 5% (NFR-03), 오류 처리 (NFR-05)
 
@@ -123,7 +123,7 @@ INCEPTION
   Reverse Engineering      COMPLETED
   Requirements Analysis    COMPLETED
   User Stories             COMPLETED
-  Workflow Planning        COMPLETED (승인 대기)
+  Workflow Planning        COMPLETED
   Application Design       EXECUTE
   Units Generation         EXECUTE
 CONSTRUCTION (unit 마다 반복)
@@ -150,13 +150,14 @@ OPERATIONS
 - [x] Reverse Engineering (COMPLETED)
 - [x] Requirements Analysis (COMPLETED)
 - [x] User Stories (COMPLETED)
-- [x] Execution Plan (IN PROGRESS)
-- [ ] Application Design - EXECUTE
+- [x] Execution Plan (COMPLETED)
+- [x] Application Design - EXECUTE (COMPLETED)
   - **근거 (Rationale)**: 기존 코드에 컴포넌트가 없고 새 컴포넌트가 다수 필요 (프로필, 캡처, 변화 감지, 모델 호출 (Ollama · OpenAI 호환), 용어집 · 문맥, 표시 (번역 창 · 이후 오버레이), 단축키, 기록 · 캐시). 컴포넌트 경계와 의존성, 특히 표시 · 모델 호출을 바꿔 끼울 수 있는 구조 (NFR-06, AC-05-4, AC-22-4) 를 먼저 정해야 함
-- [ ] Units Generation - EXECUTE
+- [x] Units Generation - EXECUTE (COMPLETED)
   - **근거 (Rationale)**: 스토리 22개가 epic 5개 (E0 ~ E4) 와 진행 순서 (1차 → 2차 → 오버레이 → 3차) 로 나뉘어 있어, 구현 단위와 순서를 정해야 함. E3 · E4 는 상세화를 뒤로 미뤘으므로 unit 도 나중 진행 · 재계획 대상으로 표시
 
 ### 🟢 CONSTRUCTION PHASE
+(unit 별 진행 상태는 `aidlc-docs/aidlc-state.md` 의 Units 표에서 관리)
 (unit 별 stage 는 아래가 기본 결정이며, Units Generation 뒤 unit 마다 해당 여부를 다시 확인한다. 예: 설정 위주의 작은 unit 은 Functional Design 을 건너뛸 수 있음)
 
 - [ ] Functional Design - EXECUTE
@@ -199,7 +200,7 @@ OPERATIONS
 
 - **업데이트 방식**: Sequential
 - **Critical Path**: E0 (모델 호출 · 캡처 · 표시), 그리고 응답 시간 측정 결과 (모델 · 영역 · 축소 결정)
-- **테스트 체크포인트**: E0 완료 시 `a.webp` 로 번역 창 표시 확인, E1 완료 시 US-18 (실제 플레이 확인), E2 완료 시 메뉴 · 아이템 화면 확인
+- **테스트 체크포인트**: E0 완료 시 슈퍼 단간론파2 스크린샷 (`test/data/`) 으로 번역 창 표시 확인, E1 완료 시 US-18 (실제 플레이 확인), E2 완료 시 메뉴 · 아이템 화면 확인
 - **롤백 전략**: 기존 `translate.py` 는 새 구조로 옮긴 뒤에도 Code Generation 계획에서 처리 방법 (측정 도구로 유지 또는 대체) 을 정함. 파일 기반 데이터라 되돌리기 쉬움
 
 ## 예상 일정

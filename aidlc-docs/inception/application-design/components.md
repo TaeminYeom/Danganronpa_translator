@@ -12,7 +12,8 @@ config/settings.yaml         공통 설정
 config/secrets.yaml          API 키 (저장소에 올리지 않음, 환경 변수로 대신 가능)
 data/                        SQLite 파일, 후보 내보내기 파일
 tools/benchmark.py           응답 시간 측정 도구 (기존 translate.py 정리)
-tests/                       시험 코드, 시험용 스크린샷 (a.webp 등)
+tools/ (녹화 도구)           플레이 녹화 도구 (U1, 파일 이름은 U1 에서 정함)
+tests/                       시험 코드, 시험용 스크린샷은 test/data/ (슈퍼 단간론파2)
 requirements.txt             의존성 목록
 ```
 
@@ -22,19 +23,21 @@ requirements.txt             의존성 목록
 
 | ID | 컴포넌트 | 한 줄 목적 | 관련 요구사항 |
 | --- | --- | --- | --- |
-| C01 | ConfigStore | 설정 · 프로필 · 비밀 값 읽기, 검증, 파일 변경 감시와 즉시 적용 알림 | FR-01, FR-08, FR-15, NFR-06 |
+| C01 | ConfigStore | 설정 · 프로필 · 비밀 값 읽기, 검증, 파일 변경 감시와 즉시 적용 알림 | FR-01, FR-08, FR-15, NFR-06, NFR-08 |
 | C02 | ScreenCapturer | 지정 창 · 모니터 · 영역의 화면 캡처 | FR-02 |
-| C03 | ChangeDetector | 화면 변화 · 안정 상태 판정 (대사 다 나타남) | FR-03, NFR-03 |
+| C03 | ChangeDetector | 화면 변화 · 안정 상태 판정 (대사 다 나타남) | FR-03, NFR-03, NFR-07 |
 | C04 | ScreenClassifier | 지금 화면의 종류 판별 (특징 비교 → 실패 시 VLM) | FR-07 |
-| C05 | ScreenHandler (종류별) | 화면 종류별 영역 자르기 · 요청 구성 · 결과 해석 | FR-04, FR-07 |
-| C06 | Glossary | 용어집 읽기, 요청에 넣을 항목 선택, 화자 이름 변환, 불일치 검사 | FR-09, FR-10, NFR-04 |
+| C05 | ScreenHandler (종류별) | 화면 종류별 영역 자르기 · 요청 구성 · 결과 해석 | FR-04, FR-07, NFR-07 |
+| C06 | Glossary | 용어집 읽기, 요청에 넣을 항목 선택, 화자 이름 변환, 불일치 검사 | FR-09, FR-10, NFR-04, NFR-07 |
 | C07 | ContextMemory | 직전 대사 N개 (STM) 보관 · 제공 | FR-08 |
-| C08 | ModelClient | OpenAI 호환 API 호출 (이미지 포함), 제한 시간 · 오류 처리 | FR-04, FR-15, NFR-05 |
+| C08 | ModelClient | OpenAI 호환 API 호출 (이미지 포함), 제한 시간 · 오류 처리 | FR-04, FR-15, NFR-01, NFR-05, NFR-06, NFR-08 |
 | C09 | QualityReviewer | 번역 평가 · 재번역 판단 (선택 기능) | FR-14 |
 | C10 | CandidateCollector | 용어집에 없는 고유명사 후보 추출 | FR-11 |
-| C11 | TranslationStore | 번역 기록 · 캐시 · 후보 저장 (SQLite), 후보 텍스트 내보내기 | FR-11, FR-12, FR-13 |
-| C12 | Display (인터페이스) | 번역 결과 · 상태 표시. 구현: TranslationWindow (US-05), Overlay (US-22) | FR-05, FR-16 |
+| C11 | TranslationStore | 번역 기록 · 캐시 · 후보 저장 (SQLite), 후보 텍스트 내보내기 | FR-11, FR-12, FR-13, NFR-01, NFR-07 |
+| C12 | Display (인터페이스) | 번역 결과 · 상태 표시. 구현: TranslationWindow (US-05), Overlay (US-22) | FR-05, FR-16, NFR-06 |
 | C13 | HotkeyManager | 전역 단축키 등록 · 해제, 눌림 알림 | FR-06 |
+
+- NFR-02 (게임 FPS · VRAM) 는 컴포넌트 하나가 아니라 S1 (캡처 · 번역 빈도) 과 `tools/benchmark.py` (VRAM 측정) 가 맡음. FPS 를 지키는 방법은 NFR Design 에서 정함
 
 - 서비스 (컴포넌트들을 엮는 흐름) 는 `services.md`: S1 TranslationPipeline, S2 ControlService, S3 ConfigReloadService, S4 AppBootstrap
 
@@ -58,13 +61,14 @@ requirements.txt             의존성 목록
 ## C03 ChangeDetector
 - **목적**: 매 캡처마다 "바뀌었나", "다 나타나서 멈췄나" 를 판정해, 번역할 시점만 알림
 - **책임**: 감시 영역의 이전 프레임과 비교, 안정 상태 판정 (타이핑 효과 대응), 같은 화면 반복 알림 방지
-- **인터페이스**: 프레임 입력 → 판정 (변화 없음 / 변화 중 / 안정됨) , 상태 초기화
+- **인터페이스**: 프레임 입력 → 판정 (변화 없음 / 변화 중 / 안정됨), 상태 초기화, 수동 번역한 화면 표시 (`mark_handled`)
 - **비고**: 판정 규칙 (비교 방식, 안정 시간) 은 Functional Design
 
 ## C04 ScreenClassifier
 - **목적**: 안정된 화면이 어떤 종류 (대사 · 메뉴 · 아이템 · 증거품 · 학급재판) 인지 판별
 - **책임**: 프로필의 화면 종류별 특징 (기준 이미지 · 색 · 위치) 과 비교, 판별 실패 시 "미판별" 반환 → VLM 판별 경로 (Q5 C)
 - **인터페이스**: 프레임 → 화면 종류 또는 미판별
+- **단계**: U1 은 대사 여부만 판별 (대사가 아니면 모두 미판별), U4 에서 메뉴 · 아이템 · 증거품, U6 에서 학급재판 구분을 추가
 
 ## C05 ScreenHandler (화면 종류별)
 - **목적**: 화면 종류마다 다른 영역 · 프롬프트 · 결과 형식을 한곳에 모음 (Q4 A). 2차 · 3차는 처리기 추가로 확장
@@ -102,7 +106,7 @@ requirements.txt             의존성 목록
 
 ## C11 TranslationStore
 - **목적**: SQLite 파일 하나에 기록 · 캐시 · 후보 저장 (Q7 A)
-- **책임**: 번역 기록 저장 (시각, 프로필, 화면 종류, 화자, 원문, 번역, 소요 시간, 재번역 횟수, 불일치 표시), 캐시 조회 · 저장 (재실행 후에도 유지), 후보 저장 · 텍스트 내보내기, 3초 이내 비율 계산 (AC-15-2)
+- **책임**: 번역 기록 저장 (시각, 프로필, 화면 종류, 화자, 원문, 번역, 소요 시간, 재번역 횟수, 불일치 표시, 자동 · 수동 구분), 캐시 조회 · 저장 (재실행 후에도 유지), 후보 저장 · 텍스트 내보내기, 3초 이내 비율 계산 (AC-15-2)
 - **인터페이스**: 기록 추가, 캐시 조회 · 저장, 후보 추가 · 내보내기, 통계 조회
 
 ## C12 Display (인터페이스)
@@ -129,7 +133,7 @@ requirements.txt             의존성 목록
 | US-04 VLM 번역 · 결과 검증 | C05, C08, S1 |
 | US-05 번역 창 | C12 (TranslationWindow) |
 | US-06 서빙 전환 | C08, C01 |
-| US-07 자동 번역 | C03, S1 (+ C02, C05, C08) |
+| US-07 자동 번역 | C03, C04 (대사 여부), S1 (+ C02, C05, C08) |
 | US-08 화자 한국어 표기 | C06, C05 (DialogueHandler) |
 | US-09 용어집 적용 | C06, C05 |
 | US-10 용어집 초안 | C06 (데이터 파일 `profiles/sdr2/glossary.yaml`) |

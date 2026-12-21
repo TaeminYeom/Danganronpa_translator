@@ -1259,3 +1259,94 @@ gemma4:26b                                      001e5dafc3c7    18 GB     3 seco
 **Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전
 
 ---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:44:24Z
+**User Input**: "/traceability-check"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:44:36Z
+**User Input**: "/traceability-check inception
+/traceability-check construction"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:44:47Z
+**User Input**: "/traceability-check inception"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+
+## Traceability Check ① Inception
+**Timestamp**: 2026-12-21T23:44:47Z
+**User Input**: (hook 기록 2026-12-21T23:44:47Z) (앞선 23:44:24Z · 23:44:36Z 실행은 사용자가 중단)
+**AI Response**: "미통과, OK 91 · GAP 0 · ORPHAN 2 (종료 단축키, STM 외 설정 즉시 적용) · Deferred 2 (AC-21-2, AC-22-5) · N/A 3, 일관성 경고 15건. 결과 파일 aidlc-docs/verification/phase-check-inception.md (회차 1). 산출물 수정 없음, 보완 요청 / 진행 선택 대기"
+**Context**: INCEPTION → CONSTRUCTION 경계 추적 점검 (U0 완료 뒤, U1 Functional Design 시작 전에 사용자 요청으로 실행)
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:50:45Z
+**User Input**: "1. 번역 누락 0건이 무슨 말이지?
+2. 보완
+3. 그냥 화면 종류 판별도 U1에서 할까?
+4. 누른 시점부터
+고아는 네 제안대로"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## Traceability Check ① 보완 (일부) - 수동 번역 동작 · ORPHAN 2건
+**Timestamp**: 2026-12-21T23:50:45Z
+**User Input**: (hook 기록 2026-12-21T23:50:45Z)
+**AI Response**: "보완 요청 처리. ① 수동 번역 동작 (W2): 캡처는 항상 S1 캡처 스레드가 맡고 S2 는 요청만 함. 다 나타난 대사는 자동으로 다시 번역하지 않고, 나타나는 중이면 완료 뒤 자동 번역 (C03 mark_handled 추가). ② 소요 시간 (W11): 수동은 단축키를 누른 시점부터 (사용자 결정). AC-07-4 3초 비율과 따로 집계하는 것은 AI 가 정한 기본값. ③ ORPHAN: services.md 에서 종료 단축키 삭제, US-02 에 AC-02-4 (설정 즉시 적용) 추가 · U3 배정. 수정: stories.md, services.md, component-methods.md, components.md, component-dependency.md, unit-of-work-story-map.md. 번역 누락 0건 기준의 뜻 (W1) 은 설명하고 문구 변경 확인 대기, 화면 종류 판별의 U1 포함 범위 (W5) 는 제안하고 확인 대기. 재점검은 두 결정 뒤 실행"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전, 추적 점검 보완
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:52:41Z
+**User Input**: "둘 다 제안대로 반영하고 재점검해줘"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## Traceability Check ① 보완 - 자동 인식 완료 기준 · U1 대사 여부 판별
+**Timestamp**: 2026-12-21T23:52:41Z
+**User Input**: (hook 기록 2026-12-21T23:52:41Z)
+**AI Response**: "사용자 승인대로 반영. ① W1: U1 완료 기준 '번역 누락 0건' → '다 나타난 대사를 감지하지 못한 경우 0건' (최신 우선 큐에서 밀린 대사는 세지 않음), 중복 기준은 자동 요청만 대상으로 명확히 함. ② W5: C04 를 U1 에서 대사 여부 판별만 하는 첫 버전으로 포함, 메뉴 · 아이템 · 증거품 구분은 U4. U4 전까지 대사가 아닌 화면은 자동 번역하지 않고 (완료 기준에 0건 추가), 수동 번역은 DialogueHandler 로 처리. 수정: unit-of-work.md, unit-of-work-dependency.md, unit-of-work-story-map.md, components.md, services.md. 이어서 ① Inception 재점검 실행"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전, 추적 점검 보완
+
+---
+
+## Traceability Check ① Inception (회차 2, 보완 뒤 재점검)
+**Timestamp**: 2026-12-21T23:52:41Z
+**User Input**: (hook 기록 2026-12-21T23:52:41Z)
+**AI Response**: "통과, OK 92 · GAP 0 · ORPHAN 0 · Deferred 2 (AC-21-2, AC-22-5) · N/A 3. 1회차 ORPHAN 2건 해소, 경고 W1 · W2 · W5 · W11 해소. 남은 일관성 경고 19건 (이전 11, 새로 8). U1 Functional Design 에서 정할 것: W6 (오류 기록 위치), W16 (수동 요청이 최신 우선 큐에서 버려지거나 표시되지 않을 수 있음), W20 (C04 첫 버전의 프로필 데이터 · 오판별 집계). 결과 파일 aidlc-docs/verification/phase-check-inception.md (회차 2). 승인 · 진행 선택 대기"
+**Context**: INCEPTION → CONSTRUCTION 경계 추적 점검 (U1 Functional Design 시작 전)
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:57:51Z
+**User Input**: "문서 정합성은 construction 단계에서 해결하면 되는거니?"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:58:09Z
+**User Input**: "문구 14건 고치고 커밋까지 해줘"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## Traceability Check ① 문구 정정 14건 · 커밋
+**Timestamp**: 2026-12-21T23:58:09Z
+**User Input**: (hook 기록 2026-12-21T23:58:09Z) (23:57:51Z 질문에 대한 안내: 문구 14건은 지금, 동작을 정하는 5건은 해당 unit 의 Functional Design 에서)
+**AI Response**: "일관성 경고 W3 · W4 · W7 · W8 · W9 · W10 · W12 · W13 · W14 · W15 · W18 · W21 · W22 · W23 정정. NFR-07 에 이미 있던 변화 감지 · 기록 시험 요구를 AC-07-7 (U1), AC-15-3 (U3) 으로 추가. 3초 비율은 자동 번역만 대상으로 하고 수동은 따로 집계 (AI 기본값으로 사용자에게 알렸고 변경 요청 없음). 소요 시간의 시작은 대사가 다 나타난 시각으로 통일. 남은 경고는 W6 · W16 · W20 (U1 Functional Design), W17 (U2), W19 (U4). 점검 결과 파일은 회차 2 시점 기록으로 두고 재점검은 하지 않음. main 에 커밋, 푸시하지 않음"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전, 추적 점검 보완
+
+---
