@@ -1156,3 +1156,106 @@ gemma4:26b                                      001e5dafc3c7    18 GB     3 seco
 **Context**: CONSTRUCTION - Code Generation (latency-spike) 승인 → 다음 Functional Design (core-pipeline)
 
 ---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:28:17Z
+**User Input**: "현재 레포의 개발 방향에 대해 아래 조언을 평가
+
+<pasted_content id="4d09">
+레포 전체를 읽어보고 목적과 현재 상태를 파악한 뒤 개선 방향을 정리하겠습니다.
+
+끝까지 읽고 테스트도 돌려 봤습니다(156개 전부 통과, 추적 파일에 키 노출 없음). U0는 탄탄하고, 이제 관건은 **출시일에 맞춘 범위 조정**과 **U1의 변화 감지**입니다.
+
+**파악한 내용**
+
+일본어 게임 화면을 잘라 로컬 VLM 한 번 호출로 화자·원문·번역을 받아 옆 모니터에 띄우는 Windows 도구입니다. 지금은 측정 도구(U0)만 있고, 그 측정으로 `gemma4:26b` + 이름 띠 회전 영역 + 0.5 축소(p90 0.94초, 화자 60/60)를 골라 둔 상태입니다. 실제 번역 흐름(U1)은 아직 없습니다.
+
+**조언 (우선순위 순)**
+
+1. **출시일을 계획에 넣으세요.** 계획 문서에 날짜가 없는데 출시까지 23일입니다. Steam 공개 시각은 2027-01-13 15:00 UTC, 한국 시간 14일 0시이고 지원 언어 표에 한국어는 없습니다. 출시 전에는 U1, 용어집·인물 말투표, 켜기/끄기 단축키, 기록까지만 하고 캐시·설정 감시 구조·품질 평가 루프·오버레이·학급재판 자동 처리는 미루길 권합니다. 지금까지가 하루(약 5시간 반) 작업이었으니 이 범위는 충분히 됩니다.
+
+2. **"지금 화면 전체 번역" 수동 단축키를 앞으로 당기세요.** 화면 판별 없이 전체 화면을 보내는 범용 처리기 하나면 메뉴·아이템·학급재판을 출시일부터 임시로 덮습니다. manifest에 메뉴·unknown 화면 4장이 이미 있어, 처리기만 추가하면 같은 측정 도구로 정확도를 잴 수 있습니다.
+
+3. **U1은 녹화부터 하세요.** 변화 감지가 핵심인데 자료가 정지 화면 25장뿐이라 타이핑 효과나 건너뛰기를 시험할 수 없습니다. 실제 플레이를 초당 10장쯤 저장하는 도구를 먼저 만들고, 그 프레임을 재생하는 시험으로 판정 규칙을 정하세요. 비교는 글자색만 걸러 낸 마스크로 해야 움직이는 배경·캐릭터에 흔들리지 않습니다.
+
+4. **글자 없는 화면을 정상 결과로 두세요.** 지금 파서는 `source`가 비면 형식 오류입니다(직접 확인). U1에서는 장면 전환이나 빈 대사창마다 재요청과 오류 기록이 생깁니다. U0는 대사 있는 화면만 재서 이때 모델이 얼마나 지어내는지도 모르는 상태이고, 측정에서 빼 둔 5장이 그 표본이 됩니다.
+
+5. **게임 정보를 엔진 코드에서 빼세요.** 지시문의 "Super Danganronpa 2"와 이름 띠 설명(`dialogue.py`), `BENCHMARK_GAME = "sdr2"`(`manifest.py`)가 코드에 있습니다. 영역과 함께 프로필로 옮기고, 축소는 비율 대신 목표 폭(1280px)으로 두세요. 2x2 화면은 Live2D와 새로 짠 UI로 바뀌어 SDR2 영역을 못 쓰니, 공개된 6분짜리 시연판 플레이 영상 프레임으로 프로필 초안을 미리 만들 수 있습니다. 반면 무대와 등장인물은 SDR2를 이어받으므로 인물 용어집과 말투표는 대부분 그대로 넘어갑니다.
+
+6. **VRAM 대안을 미리 재 두세요.** SDR2에서 남은 여유가 2.7GB뿐인데, 3D 월드맵이 들어가는 2x2는 더 쓸 것으로 봅니다. 후보에 없던 `gemma4:12b`를 같은 조건으로 한 번 돌려 보세요. 별도 비전 인코더 없이 이미지를 받는 구조이고 LM Studio 표기 최소 메모리가 7GB인데, 작은 글자 읽기는 재 봐야 압니다.
+
+7. **캡처는 창 단위 Windows Graphics Capture, UI는 PySide6를 권합니다.** `windows-capture` 2.0.1이 `window_name`·`draw_border` 인자를 받습니다. 창 단위로 잡으면 나중에 올릴 오버레이 자막이 캡처에 섞이지 않고, Qt는 투명·입력 통과 창을 지원해 번역 창 코드가 오버레이로 이어집니다.
+
+8. **용어집은 고르지 말고 통째로 넣으세요.** 설계의 `select_for(hint)`는 이번 대사를 읽기 전이라 어떤 용어가 나올지 알 수 없습니다. 지시문 앞쪽 고정 구간에 전부 넣고, 측정 도구가 이미 기록하는 `cached_tokens`로 접두 캐시가 적용되는지 확인하세요. 재번역은 LLM 평가 대신 용어집 불일치·가나 잔류 같은 규칙 검사로 걸고 글자만 다시 보내면 충분합니다.
+
+**작은 것들**
+
+- 캐시는 모델이 0.8초인 지금 아껴 봐야 1초 미만인데, 잘못 적중하면 틀린 번역이 뜹니다.
+- STM 개수 실행 중 변경은 번역 직전에 설정 파일 수정 시각만 확인해 다시 읽으면 감시 구조 없이 됩니다.
+- README의 U0 상태가 아직 "승인 대기"이고 LICENSE·CI가 없습니다.
+- `json.loads(..., strict=False)`면 줄바꿈이 든 응답의 형식 오류가 사라집니다.
+- 2x2의 엔진은 공개 자료에서 확인하지 못했으니, 출시일에 설치 폴더에서 엔진부터 확인하세요. Unity라면 게임 안 문자열을 직접 가로채 바꿔 넣는 XUnity.AutoTranslator가 선택지가 됩니다.
+
+원하시면 3번 녹화 도구나 출시일 기준 계획표를 바로 만들겠습니다.
+</pasted_content id="4d09">"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:36:06Z
+**User Input**: "일단 2x2의 일정에 맞춰야한다는 지금 고려하지 말고 기본적인 기능 구현 완성도를 위한 방향이 좋겠어"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:37:35Z
+**User Input**: "문득 직접 수동 캡처보다 자동으로 인식하는 기준을 잡는게 굉장히 까다로운 작업중 하나일 것 같은데 수동 번역 단계를 거치는게 좋을까? 
+아니면 생각보다 어렵지 않을까?"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:38:04Z
+**User Input**: "numpy 필요하면 설치해"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:38:57Z
+**User Input**: "네가 제안한 U1 순서 문서 반영할것 있니?"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:39:32Z
+**User Input**: "반영"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+## Units Generation 산출물 변경 - U1 진행 순서 (수동 번역 먼저)
+**Timestamp**: 2026-12-21T23:39:32Z
+**User Input**: (hook 기록 2026-12-21T23:39:32Z) (배경: 23:36:06Z 2x2 일정은 지금 고려하지 않고 기본 기능 완성도 우선, 23:37:35Z 수동 번역 단계 질문, 23:38:57Z 문서 반영 여부 질문)
+**AI Response**: "U0 → U6 순서와 요구사항 · 스토리 · 컴포넌트 설계는 유지하고 문서 5개 수정. unit-of-work.md: U1 을 수동 번역 → 녹화 → 자동 인식 순서로, C13 · S2 의 '현재 화면 다시 번역' 과 녹화 도구 · 자동 인식 완료 기준 추가, U3 는 나머지 단축키. unit-of-work-story-map.md: AC-13-1 을 U3 → U1 (캐시 무시 조건은 U3 에서 재확인). unit-of-work-dependency.md: U3 → U1 의존 내용에 HotkeyManager · ControlService 추가. model-decision.md 5장: 게임별 지시문 위치를 처리기 기본값 → 프로필로 변경, 5-1 추가 확인 결과 신설. README.md: U0 완료, U1 · U3 설명. 감지 규칙은 U1 Functional Design, 캡처 · UI 라이브러리는 U1 NFR Requirements 에서 결정. U1 Functional Design 은 시작하지 않음"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전, 승인된 산출물 변경
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T23:43:02Z
+**User Input**: "커밋"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전 · UserPromptSubmit hook
+
+---
+
+
+## U1 진행 순서 문서 변경 커밋 (stage 밖 작업)
+**Timestamp**: 2026-12-21T23:43:02Z
+**User Input**: (hook 기록 2026-12-21T23:43:02Z)
+**AI Response**: "문서 5개와 audit.md 를 main 에 커밋. 푸시하지 않음. U1 Functional Design 은 시작하지 않음"
+**Context**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전
+
+---

@@ -15,9 +15,9 @@
 | Unit | 이름 | Epic | 구체화 | 완료 시 할 수 있게 되는 것 |
 | --- | --- | --- | --- | --- |
 | U0 | latency-spike (응답 시간 측정) | E0 일부 | 완료 | 저장된 스크린샷으로 모델 · 영역 · 축소 조합별 응답 시간을 재고, 사용할 모델 · 방식을 정함 |
-| U1 | core-pipeline (기본 번역 흐름) | E0 + E1 일부 | 완료 | `python main.py --profile sdr2` 실행 → 대사가 바뀌면 번역 창에 번역이 뜸 |
+| U1 | core-pipeline (기본 번역 흐름) | E0 + E1 일부 | 완료 | `python main.py --profile sdr2` 실행 → 단축키로 현재 대사를 번역하고, 대사가 바뀌면 자동으로도 번역 창에 번역이 뜸 |
 | U2 | translation-quality (번역 품질) | E1 | 완료 | 용어집 · 화자 표기 · 직전 대사 문맥 · 후보 추출 기능 완성 (단독 시험), SDR2 용어집 초안 검토 완료 |
-| U3 | control-storage (조작 · 저장) | E1 (마지막) | 완료 | 단축키, 기록 · 캐시, 설정 즉시 적용, 서빙 전환, 재번역 루프 + U2 연결. 일반 대사 플레이 확인 (US-18) |
+| U3 | control-storage (조작 · 저장) | E1 (마지막) | 완료 | 나머지 단축키, 기록 · 캐시, 설정 즉시 적용, 서빙 전환, 재번역 루프 + U2 연결. 일반 대사 플레이 확인 (US-18) |
 | U4 | menu-item-screens (메뉴 · 아이템) | E2 | 완료 | 메뉴 · 아이템 · 증거품 화면을 판별해 번역 |
 | U5 | overlay (오버레이) | E3 | **필요** | 게임 화면 위 자막으로 번역 표시 |
 | U6 | class-trial (학급재판) | E4 | **필요** | 학급재판 미니게임 화면 번역 |
@@ -39,9 +39,16 @@
 ## U1 core-pipeline (기본 번역 흐름)
 
 - **목적**: 처음으로 "게임을 켜 두면 자동으로 번역이 뜨는" 상태를 만듦
-- **포함 컴포넌트 · 서비스**: C01 ConfigStore (읽기 · 검증 · 기본값, 감시 제외), C02 ScreenCapturer, C03 ChangeDetector, C05 ScreenHandler 인터페이스 · HandlerRegistry · DialogueHandler, C08 ModelClient (U0 결과 반영), C12 Display 인터페이스 · TranslationWindow, S1 TranslationPipeline (캐시 · 용어집 · 문맥 · 기록 없이 기본 흐름, 최신 우선 큐, 오류 표시), S4 AppBootstrap (`main.py`)
+- **포함 컴포넌트 · 서비스**: C01 ConfigStore (읽기 · 검증 · 기본값, 감시 제외), C02 ScreenCapturer, C03 ChangeDetector, C05 ScreenHandler 인터페이스 · HandlerRegistry · DialogueHandler, C08 ModelClient (U0 결과 반영), C12 Display 인터페이스 · TranslationWindow, C13 HotkeyManager · S2 ControlService ("현재 화면 다시 번역" 동작만), S1 TranslationPipeline (캐시 · 용어집 · 문맥 · 기록 없이 기본 흐름, 최신 우선 큐, 오류 표시), S4 AppBootstrap (`main.py`)
+- **보조 도구**: 플레이 녹화 도구 (`tools/`, 화면과 단축키를 누른 시점을 함께 저장. 녹화 자료는 저작권 때문에 저장소에 올리지 않음)
+- **진행 순서** (2026-12-22 변경, 자동 감지 기준이 까다로운 부분이라 나머지 흐름과 분리해 확인):
+  1. **수동 번역**: 단축키를 누르면 현재 대사를 캡처 → 번역 → 번역 창에 표시 (AC-13-1)
+  2. **녹화**: 수동 번역으로 플레이하며 화면과 단축키 시점을 저장. 일반 진행, 빠른 넘기기, 오토 모드, 화자 없는 대사, 메뉴 여닫기를 포함
+  3. **자동 인식**: 녹화 자료로 C03 판정 규칙을 정하고 재생 시험을 통과한 뒤 켬. 수동 단축키는 그대로 남김
 - **데이터**: `config/settings.yaml`, `profiles/sdr2/profile.yaml` (캡처 대상, 대사창 영역), `requirements.txt`
-- **완료 기준**: `python main.py --profile sdr2` 로 실행해 대사 화면에서 번역 창에 화자 · 번역이 표시됨, 서버가 꺼져도 종료되지 않음
+- **완료 기준**: `python main.py --profile sdr2` 로 실행해 대사 화면에서 번역 창에 화자 · 번역이 표시됨 (수동 단축키 · 자동 모두), 서버가 꺼져도 종료되지 않음
+- **자동 인식 완료 기준** (녹화한 대사 구간 재생): 끝까지 표시된 대사의 번역 누락 0건, 같은 대사의 중복 요청 0건, 타이핑 도중 화면을 최종 번역으로 표시한 경우 0건. 응답 시간 (AC-07-4) 의 최종 확인은 그대로 U3 끝
+- **설계 입력**: U0 에서 넘긴 항목과 확인 결과는 `aidlc-docs/construction/latency-spike/model-decision.md` 5장
 
 ## U2 translation-quality (번역 품질)
 
@@ -53,7 +60,7 @@
 ## U3 control-storage (조작 · 저장) - E1 마지막 unit
 
 - **목적**: 플레이 중 조작과 기록 · 캐시, 설정 즉시 적용으로 E1 을 완성하고 실제 플레이로 확인
-- **포함 컴포넌트 · 서비스**: C11 TranslationStore (SQLite, 후보 내보내기), C13 HotkeyManager, S2 ControlService, S3 ConfigReloadService + C01 파일 감시, C09 QualityReviewer, C08 외부 엔드포인트 · API 키 처리, U2 컴포넌트를 S1 에 연결
+- **포함 컴포넌트 · 서비스**: C11 TranslationStore (SQLite, 후보 내보내기), C13 HotkeyManager · S2 ControlService 의 나머지 동작 (켜기 · 끄기, 원문 보기), S3 ConfigReloadService + C01 파일 감시, C09 QualityReviewer, C08 외부 엔드포인트 · API 키 처리, U2 컴포넌트를 S1 에 연결
 - **완료 기준**: E1 의 모든 스토리 연결 · 실행 가능, US-18 플레이 확인 (프롤로그 ~ 챕터 1 일반 대사) 수행
 
 ## U4 menu-item-screens (메뉴 · 아이템) - E2 마지막 unit

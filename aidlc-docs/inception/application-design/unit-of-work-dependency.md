@@ -20,7 +20,7 @@
 | --- | --- |
 | U1 → U0 | ModelClient · DialogueHandler 첫 버전, 측정으로 정한 모델 · 영역 · 축소 |
 | U2 → U1 | ScreenHandler 인터페이스 (요청 구성에 용어집 · 문맥을 넣는 자리), 결과 타입 |
-| U3 → U1 | S1 파이프라인 (기록 · 캐시 · 단축키를 끼울 자리), ConfigStore (감시 추가) |
+| U3 → U1 | S1 파이프라인 (기록 · 캐시를 끼울 자리), ConfigStore (감시 추가), HotkeyManager · ControlService (U1 의 "현재 화면 다시 번역" 에 켜기 · 끄기, 원문 보기 동작 추가) |
 | U3 → U2 | Glossary · ContextMemory · CandidateCollector 를 S1 에 연결, 후보를 TranslationStore 에 저장 |
 | U4 → U1 · U2 · U3 | HandlerRegistry, 용어집 (증거품 이름), 기록 · 캐시 · 단축키가 새 화면 종류에도 적용 |
 | U5 → U1 | Display 인터페이스 (TranslationWindow 와 바꿔 끼움) |
