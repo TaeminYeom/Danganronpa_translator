@@ -1140,3 +1140,19 @@ gemma4:26b                                      001e5dafc3c7    18 GB     3 seco
 **Context**: CONSTRUCTION - Code Generation (latency-spike) 승인 대기 중
 
 ---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-21T15:33:16Z
+**User Input**: "U0도 승인. 
+다음에 이어서 하려면 새 세션에서 뭐라고 하면 되겠니? AIDLC 스킬을 바로 부르면 되나?"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) · UserPromptSubmit hook
+
+---
+
+
+## Code Generation (latency-spike) - 사용자 승인 · U0 완료
+**Timestamp**: 2026-12-21T15:33:16Z
+**User Input**: (hook 기록 2026-12-21T15:33:16Z)
+**AI Response**: "U0 latency-spike Code Generation 승인 처리. aidlc-state.md: Current Stage = Functional Design (core-pipeline) 시작 전, Status = U0 완료, Units 표 U0 완료 · U1 다음. 새 세션에서 이어가는 방법 안내 (/aidlc 로 상태 확인, /aidlc-construction-functional-design 으로 U1 Functional Design 시작). U1 Functional Design 은 시작하지 않음 (사용자가 오늘은 마무리)"
+**Context**: CONSTRUCTION - Code Generation (latency-spike) 승인 → 다음 Functional Design (core-pipeline)
+
+---

@@ -3,7 +3,7 @@
 ## Project Information
 - **Project Type**: Brownfield
 - **Start Date**: 2026-12-21T10:11:32Z
-- **Current Stage**: CONSTRUCTION - Code Generation (latency-spike)
+- **Current Stage**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -52,15 +52,15 @@
 
 ## Current Status
 - **Lifecycle Phase**: CONSTRUCTION
-- **Current Stage**: CONSTRUCTION - Code Generation (latency-spike)
+- **Current Stage**: CONSTRUCTION - Functional Design (core-pipeline) 시작 전
 - **Next Stage**: Functional Design (core-pipeline)
-- **Status**: Part 2 Generation 완료 (계획 Step 1 ~ 14 모두 [x], 결정 기록 model-decision.md), Code Generation 완료 메시지 제시 · 사용자 승인 대기
+- **Status**: U0 latency-spike 완료 (Code Generation 승인 2026-12-21T15:33:16Z, 결정 gemma4:26b + dialogue_stacked + 0.5, OpenAI 외부 모델 비교 추가 · 결정 유지). 다음 = U1 core-pipeline Functional Design (아직 시작 안 함)
 
 ## Units (Construction 진행 순서)
 | Unit | 이름 | 구체화 | 상태 |
 |---|---|---|---|
-| U0 | latency-spike | 완료 | 진행 중 (Functional Design · NFR Requirements · NFR Design 완료, Code Generation 생성 완료 · 승인 대기, 결정: gemma4:26b) |
-| U1 | core-pipeline | 완료 | 대기 |
+| U0 | latency-spike | 완료 | **완료** (Functional Design · NFR Requirements · NFR Design · Code Generation 승인, 결정: gemma4:26b + dialogue_stacked + 0.5) |
+| U1 | core-pipeline | 완료 | 다음 (Functional Design 부터) |
 | U2 | translation-quality | 완료 | 대기 |
 | U3 | control-storage | 완료 | 대기 |
 | U4 | menu-item-screens | 완료 | 대기 |
