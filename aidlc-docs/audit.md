@@ -2147,3 +2147,11 @@ Win+D였는데 네가 말한대로 다른 창 뒤로 가려졌나보다."
 **Context**: CONSTRUCTION - Code Generation (control-storage), Part 2 Step 12
 
 ---
+
+## Code Generation (control-storage) - Step 1 ~ 13 완료, U4 시작
+**Timestamp**: 2026-12-22T08:58:40Z
+**User Input**: (hook 기록 2026-12-22T08:58:40Z)
+**AI Response**: "Step 1 ~ 13 완료, 시험 683개 통과, 실제 모델 기준 (NFR-U3-01, 04, 06, 20 ~ 23) 합격. 수동 재번역이 용어집의 말을 덧붙이는 문제를 문구로 고침. 게임이 필요한 Step 12 마지막 항목과 Step 14 는 [ ] 로 남김. 위임에 따라 U4 Functional Design 으로 진행 (BR-U3-95: 플레이 확인 전에 U4 로 넘어갈 수 있음)"
+**Context**: CONSTRUCTION - Functional Design (menu-item-screens)
+
+---

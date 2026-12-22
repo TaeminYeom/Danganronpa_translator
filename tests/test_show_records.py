@@ -6,10 +6,13 @@ import os
 from datetime import datetime
 
 import pytest
+import yaml
 
+from screen_translator.glossary.candidates import Candidate, CandidateKind
 from screen_translator.single_instance import SingleInstance
 from screen_translator.storage.records import AUTO, IMPROVE, MANUAL, OK, LogRecord, SaveRequest
 from screen_translator.storage.store import TranslationStore
+from tests.test_config_store import profile_data
 from tools.show_records import DONE, EMPTY, FAILED, main
 
 NAME = f"Local\\screen_translator_test_records_{os.getpid()}"
@@ -22,6 +25,13 @@ def record(trigger, elapsed, day=22, status=OK, **values):
 
 @pytest.fixture
 def show(tmp_path, capsys):
+    folder = tmp_path / "profiles" / "game"
+    folder.mkdir(parents=True)
+    (folder / "profile.yaml").write_text(yaml.safe_dump(profile_data(glossary_path="glossary.yaml")), encoding="utf-8")
+    (folder / "glossary.yaml").write_text(
+        "entries:\n  - {category: term, source: 希望, target: 희망, evidence: [], note: 시험}\n", encoding="utf-8"
+    )
+
     def run(*argv, records=()):
         if records:
             store = TranslationStore(tmp_path / "data" / "translations.db")
@@ -78,6 +88,17 @@ def test_rebuild_text(show, tmp_path):
     files = sorted((tmp_path / "data" / "records" / "game").iterdir())
     assert code == DONE and [f.name for f in files] == ["2026-12-21.txt", "2026-12-22.txt"] and "2개" in out
     assert "  はい\n  네" in files[0].read_text(encoding="utf-8")
+
+
+def test_rebuild_writes_candidates_that_are_not_in_the_glossary(show, tmp_path):
+    seen = datetime(2026, 12, 22)
+    found = tuple(Candidate(s, t, CandidateKind.EMPHASIS, seen) for s, t in (("禁句", "금구"), ("希望", "희망")))
+    store = TranslationStore(tmp_path / "data" / "translations.db")
+    store.save(SaveRequest(record(AUTO, 1.0), candidates=found))
+    store.close()
+    code, out, _ = show("--rebuild-text")
+    text = (tmp_path / "data" / "candidates" / "game.yaml").read_text(encoding="utf-8")
+    assert code == DONE and "후보 1개" in out and "禁句" in text and "希望" not in text
 
 
 def test_rebuild_is_refused_while_the_app_is_running(show, tmp_path):

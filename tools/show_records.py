@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from screen_translator.config.store import ConfigError, ConfigStore, ProfileNotFound  # noqa: E402
+from screen_translator.glossary.loader import open_glossary  # noqa: E402
 from screen_translator.single_instance import SingleInstance  # noqa: E402
 from screen_translator.storage.records import TRIGGER_NAMES, WITHIN_S, LatencyStats  # noqa: E402
 from screen_translator.storage.store import TranslationStore, latency  # noqa: E402
@@ -43,18 +45,30 @@ def describe(trigger: str, stats: LatencyStats) -> str:
     )
 
 
-def rebuild(store: TranslationStore, profile: str, data: Path, instance: SingleInstance) -> int:
+def rebuild(store: TranslationStore, profile: str, root: Path, instance: SingleInstance) -> int:
+    """기록과 용어집 후보의 텍스트를 다시 만든다. 후보에서 용어집에 이미 있는 말은 뺀다."""
+    data = root / "data"
+    try:
+        _, loaded = ConfigStore(root / "config" / "settings.yaml", root / "profiles").load(profile)
+        glossary, _ = open_glossary(root / "profiles" / profile, loaded.glossary_path)
+    except (ConfigError, ProfileNotFound) as exc:
+        print(exc, file=sys.stderr)
+        return FAILED
     if not instance.acquire():  # 앱이 같은 파일에 덧붙이는 중일 수 있다
         print("앱이나 녹화 도구가 켜져 있습니다. 닫고 다시 실행해 주세요", file=sys.stderr)
         return FAILED
     try:
-        count = TextFiles(data).rebuild(store.records(profile))
+        texts = TextFiles(data)
+        count = texts.rebuild(store.records(profile))
+        candidates = store.candidates(profile)
+        left = texts.write_candidates(profile, candidates, glossary) if candidates else 0
     finally:
         instance.release()
     if not count:
         print(f"'{profile}' 의 기록이 없습니다")
         return EMPTY
     print(f"텍스트 기록 {count}개를 다시 만들었습니다: {data / 'records' / profile}")
+    print(f"용어집 후보 {left}개: {texts.candidate_path(profile)}" if candidates else "용어집 후보는 없습니다")
     print("내용이 달라진 이전 파일은 .bak 번호를 붙여 남겨 두었습니다")
     return DONE
 
@@ -72,7 +86,7 @@ def main(
     parser.add_argument("--profile", required=True, help="프로필 이름 (예: sdr2)")
     choice = parser.add_mutually_exclusive_group()
     choice.add_argument("--since", type=datetime.fromisoformat, metavar="날짜", help="이 날짜 (시각) 부터, 예: 2026-12-22")
-    choice.add_argument("--rebuild-text", action="store_true", help="data/records/ 의 텍스트를 DB 에서 다시 만듦")
+    choice.add_argument("--rebuild-text", action="store_true", help="data/records/ 와 후보의 텍스트를 DB 에서 다시 만듦")
     args = parser.parse_args(argv)
 
     path = root / "data" / "translations.db"
@@ -82,7 +96,7 @@ def main(
     try:
         with closing(TranslationStore.open_to_read(path)) as store:
             if args.rebuild_text:
-                return rebuild(store, args.profile, root / "data", make_instance())
+                return rebuild(store, args.profile, root, make_instance())
             found = latency(store.records(args.profile, args.since))
     except (sqlite3.Error, OSError) as exc:
         print(f"번역 기록을 읽거나 쓸 수 없습니다: {exc}", file=sys.stderr)
