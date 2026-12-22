@@ -1,0 +1,37 @@
+# 공통 설정. 빠진 항목은 기본값을 쓰고, 바꾼 값은 다시 실행하면 적용됨
+# 게임별 값 (캡처 대상, 영역, 지시문) 은 profiles/<이름>/profile.yaml
+
+server:
+  base_url: http://127.0.0.1:11501/v1   # 로컬 Ollama. 외부 주소로 바꾸면 화면 이미지와 대사가 외부로 전송됨
+  model: gemma4:26b
+  api_key_env: null           # 외부 서버일 때 API 키가 든 환경 변수 이름. 키 값을 여기에 적지 말 것
+  timeout_s: 10               # 번역 요청 제한 시간 (초)
+  connect_timeout_s: 3
+  prepare_timeout_s: 300      # 시작할 때 모델을 메모리에 올리는 요청의 제한 시간
+
+generation:
+  max_tokens: 512
+  temperature: 0.1
+  reasoning_effort: none
+
+capture:
+  interval_s: 0.1             # 화면을 확인하는 간격
+
+auto:
+  enabled: false              # 자동 번역. 판정 규칙을 녹화로 조정하기 전이라 꺼 둠
+
+hotkeys:
+  translate_now: F9           # 지금 화면을 번역. 예: Ctrl+Shift+T. 게임이 쓰는 키는 피할 것
+
+display:
+  lines: 5
+  font_size: 32
+  always_on_top: true
+  show_source: false          # 일본어 원문도 함께 표시
+
+# 아래는 아직 동작하지 않음 (다음 단계에서 사용)
+context:
+  lines: 3
+review:
+  enabled: false
+  max_retries: 1

@@ -1,0 +1,39 @@
+# 슈퍼 단간론파2 프로필. 게임별 값은 모두 여기에 둔다 (엔진 코드에는 두지 않음)
+# 좌표는 게임 화면 크기에 대한 비율 (0 ~ 1)
+
+name: 슈퍼 단간론파2
+
+capture_target:
+  kind: window                # window = 게임 창, monitor = 모니터 전체 (이때는 monitor: 1 처럼 번호를 적음)
+  process_name: DR2_us.exe    # 창 제목이 아니라 프로그램 파일 이름으로 찾음
+  base_size: [2560, 1440]     # 캡처한 화면을 이 크기로 맞춘 뒤 판정 · 번역에 씀
+
+# 모델에 보낼 영역: 왼쪽 세로 이름 띠를 돌려 위에, 화면 아래 대사 띠를 그 밑에 붙임 (U0 결정)
+translate_region:
+  parts:
+    - {x: 0.0, y: 0.36, width: 0.08, height: 0.5, rotate: 90}
+    - {x: 0.0, y: 0.66, width: 1.0, height: 0.34}
+scale: 0.5
+
+# 모델에 주는 설명. 응답 형식 (JSON) 은 엔진이 뒤에 붙임
+instruction: |
+  This image is made from a screenshot of the Japanese game Super Danganronpa 2. Translate it into Korean.
+  The image has two parts:
+  - Top strip: the speaker name strip from the left edge of the screen, rotated so that the name reads horizontally. In some screens it shows only background or text fragments; then ignore it.
+  - Bottom: the dialogue area. In some screens the speaker's name is written horizontally just above the dialogue text instead.
+  Copy the speaker's name character by character exactly as shown. "???" is a valid speaker name; copy it as is.
+  Do not guess or complete a name you cannot read clearly. Ignore the character artwork: the character shown is often not the speaker.
+
+# 대사 화면 판정. 시작값이며 플레이 녹화로 조정함 (U1 business-rules.md 2-4)
+dialogue_screen:
+  text_area: {x: 0.090, y: 0.790, width: 0.850, height: 0.170}
+  progress_icon:              # 대사가 다 나타나면 뜨는 마우스 모양 아이콘
+    area: {x: 0.948, y: 0.900, width: 0.020, height: 0.052}
+    min_vivid_ratio: 0.30
+  auto_mark:                  # 오토 모드의 AUTO 표시
+    area: {x: 0.945, y: 0.965, width: 0.049, height: 0.033}
+    min_vivid_ratio: 0.40
+  min_text_ratio: 0.001       # 글자가 있다고 보는 최소 비율
+  same_text_max_diff: 0.0008  # 같은 글자로 보는 최대 차이
+  new_dialogue_min_lost: 0.5  # 앞 글자가 이만큼 사라지면 새 대사
+  stable_s: 0.5               # 오토 모드에서 글자가 이 시간 동안 그대로면 다 나타난 것

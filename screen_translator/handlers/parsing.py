@@ -5,6 +5,8 @@
 - `source`, `translation` 은 필수, 공백을 뺀 뒤 비면 안 됨 (BR-U0-11)
 - 화자 항목은 없거나 비어도 됨 (BR-U0-12)
 - 값은 문자열, 앞뒤 공백 제거, 그 밖의 항목 무시 (BR-U0-13)
+- 문자열 안에 줄바꿈이 그대로 든 JSON 도 읽는다 (BR-U1-40)
+- `allow_empty` 면 원문 · 번역이 둘 다 빈 응답을 "대사 없음" 으로 돌려준다 (BR-U1-41). 측정 도구는 쓰지 않음
 """
 
 from __future__ import annotations
@@ -30,6 +32,11 @@ class TranslationResult:
     speaker_translation: str
     source: str
     translation: str
+
+    @property
+    def is_empty(self) -> bool:
+        """대사 없음 (원문 · 번역이 둘 다 빔)."""
+        return not self.source and not self.translation
 
 
 def _balanced_objects(text: str) -> Iterator[str]:
@@ -70,7 +77,7 @@ def extract_json_object(text: str) -> dict:
     cleaned = _FENCE.sub("", text or "")
     for candidate in _balanced_objects(cleaned):
         try:
-            value = json.loads(candidate)
+            value = json.loads(candidate, strict=False)
         except json.JSONDecodeError:
             continue
         if isinstance(value, dict):
@@ -78,7 +85,7 @@ def extract_json_object(text: str) -> dict:
     raise ParseError("응답에서 JSON 객체를 찾지 못함")
 
 
-def parse_translation(text: str) -> TranslationResult:
+def parse_translation(text: str, *, allow_empty: bool = False) -> TranslationResult:
     data = extract_json_object(text)
     values: dict[str, str] = {}
     for name in REQUIRED_FIELDS + OPTIONAL_FIELDS:
@@ -89,8 +96,11 @@ def parse_translation(text: str) -> TranslationResult:
             raw = ""
         if not isinstance(raw, str):
             raise ParseError(f"항목 {name} 이 문자열이 아님")
-        value = raw.strip()
-        if name in REQUIRED_FIELDS and not value:
+        values[name] = raw.strip()
+    result = TranslationResult(**values)
+    if allow_empty and result.is_empty:
+        return result
+    for name in REQUIRED_FIELDS:
+        if not values[name]:
             raise ParseError(f"필수 항목이 비어 있음: {name}")
-        values[name] = value
-    return TranslationResult(**values)
+    return result

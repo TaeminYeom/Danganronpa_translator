@@ -101,3 +101,23 @@ def test_single_region_instruction_unchanged_from_measured_text():
         "- The dialogue text is in the dialogue box at the bottom.\n"
         "Return only one JSON object on a single line"
     )
+
+
+def test_shipped_profile_instruction_equals_measured_one():
+    """프로필로 옮긴 지시문이 U0 에서 측정한 문구와 글자까지 같아야 품질 · 속도 결과가 그대로 유효함."""
+    from pathlib import Path
+
+    from screen_translator.config.store import ConfigStore
+
+    root = Path(__file__).resolve().parent.parent
+    _, profile = ConfigStore(root / "config" / "settings.yaml", root / "profiles").load("sdr2")
+    handler = DialogueHandler(profile.translate_region, profile.scale, instruction=profile.instruction)
+    assert handler.instruction == DIALOGUE_STACKED_INSTRUCTION
+
+
+def test_registry_falls_back_to_dialogue():
+    from screen_translator.handlers.registry import HandlerRegistry
+
+    registry, handler = HandlerRegistry(), DialogueHandler(FULL_REGION)
+    registry.register(handler)
+    assert registry.get("dialogue") is handler and registry.get("unknown") is handler

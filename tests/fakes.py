@@ -1,9 +1,13 @@
-"""시험용 가짜: FakeModelClient, FakeOllamaInfo (NFR-U0-22)."""
+"""시험용 가짜 (NFR-U0-22, NFR-U1-20)."""
 
 from __future__ import annotations
 
+import json
+import socket
+import threading
 from typing import Callable, Sequence
 
+from screen_translator.capture.source import LatestFrame
 from screen_translator.translation.model_client import ChatMessage, GenerationOptions, ModelResponse
 from tools.bench.ollama_info import LoadedModel, ServerUnreachable
 
@@ -79,3 +83,132 @@ class FakeOllamaInfo:
             return False
         self.loaded = [m for m in self.loaded if m.name != name]
         return True
+
+
+class StallingServer:
+    """실제 TCP 서버. 요청마다 `script` 의 동작을 하나씩 쓴다 (PU1-R1 시험).
+
+    - "silent": 아무것도 보내지 않음 / "partial": 응답을 조금 보내고 멈춤 / 그 밖의 글: 정상 응답 본문
+    """
+
+    def __init__(self, *script: str) -> None:
+        self._script = list(script)
+        self._listener = socket.create_server(("127.0.0.1", 0))
+        self.base_url = f"http://127.0.0.1:{self._listener.getsockname()[1]}/v1"
+        self.received = threading.Event()  # 요청이 도착함
+        self.disconnected = threading.Event()  # 클라이언트가 연결을 끊음
+        threading.Thread(target=self._accept, daemon=True).start()
+
+    def __enter__(self) -> "StallingServer":
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        self._listener.close()
+
+    def _accept(self) -> None:
+        while True:
+            try:
+                conn, _ = self._listener.accept()
+            except OSError:
+                return
+            threading.Thread(target=self._serve, args=(conn,), daemon=True).start()
+
+    def _serve(self, conn: socket.socket) -> None:
+        with conn, conn.makefile("rb") as reader:
+            try:
+                while self._read_request(reader):
+                    mode = self._script.pop(0)
+                    self.received.set()
+                    head = b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\n"
+                    if mode == "partial":
+                        conn.sendall(head + b"\r\n" + _sse_chunk("{"))
+                    elif mode != "silent":
+                        body = _sse_chunk(mode) + b"data: [DONE]\n\n"
+                        conn.sendall(head + b"Content-Length: %d\r\n\r\n" % len(body) + body)
+            except OSError:
+                pass
+        self.disconnected.set()
+
+    @staticmethod
+    def _read_request(reader) -> bool:
+        length = 0
+        line = reader.readline()
+        if not line:
+            return False
+        while line not in (b"\r\n", b""):
+            if line.lower().startswith(b"content-length:"):
+                length = int(line.split(b":")[1])
+            line = reader.readline()
+        reader.read(length)
+        return True
+
+
+def _sse_chunk(content: str) -> bytes:
+    chunk = {
+        "id": "c1", "object": "chat.completion.chunk", "created": 0, "model": "m",
+        "choices": [{"index": 0, "delta": {"content": content}, "finish_reason": None}],
+    }  # fmt: skip
+    return f"data: {json.dumps(chunk)}\n\n".encode()
+
+
+class FakeClock:
+    """직접 움직이는 시계."""
+
+    def __init__(self, now: float = 100.0) -> None:
+        self.now = now
+
+    def __call__(self) -> float:
+        return self.now
+
+    def advance(self, seconds: float) -> None:
+        self.now += seconds
+
+
+class FakeCapturer:
+    """열고 닫은 기록만 남기는 가짜 캡처. `error` 를 넣으면 열 때 실패한다."""
+
+    def __init__(self) -> None:
+        self.crop = None
+        self.closed = False
+        self.opened: list[dict] = []
+        self.closes = 0
+        self.error: Exception | None = None
+
+    def open(self, **target) -> None:
+        if self.error:
+            raise self.error
+        self.closed = False
+        self.opened.append(target)
+
+    def close(self) -> None:
+        self.closes += 1
+
+
+class FakeFrameSource:
+    """시험이 넣은 화면을 주는 가짜 FrameSource. 실제 `LatestFrame` 을 그대로 쓴다."""
+
+    def __init__(self) -> None:
+        self.frames = LatestFrame()
+        self.ticks = 0
+        self.stopped = False
+
+    def push(self, image, captured_at: float) -> None:
+        self.frames.publish(image, captured_at)
+
+    def wait_new(self, after_no, timeout_s):
+        return self.frames.wait_new(after_no, timeout_s)
+
+    def latest(self):
+        return self.frames.latest()
+
+    def wake(self) -> None:
+        self.frames.wake()
+
+    def tick(self) -> None:
+        self.ticks += 1
+
+    def start(self) -> None:
+        self.tick()
+
+    def stop(self) -> None:
+        self.stopped = True

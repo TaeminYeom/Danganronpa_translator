@@ -1,6 +1,7 @@
-"""C05 DialogueHandler (U0 첫 버전): 대사 화면의 영역 자르기 · 요청 구성 · 결과 해석.
+"""C05 DialogueHandler: 대사 화면의 영역 자르기 · 요청 구성 · 결과 해석.
 
 설계 근거: AC-04-1, BR-U0-07 ~ 13, CQ1 A (화자 원문 · 한국어, 대사 원문 · 한국어 4개 항목).
+앱은 프로필의 지시문을 넘긴다 (BR-U1-05). 넘기지 않으면 U0 측정 때의 문구를 쓴다 (측정 도구).
 용어집 · 문맥 (U2) 은 아직 받지 않는다. 비어 있지 않은 값을 넘기면 NotImplementedError.
 """
 
@@ -43,15 +44,21 @@ Do not guess or complete a name you cannot read clearly. Ignore the character ar
 class DialogueHandler:
     screen_type = "dialogue"
 
-    def __init__(self, region: Region, scale: float = 1.0, png_level: int = 1) -> None:
+    def __init__(
+        self, region: Region, scale: float = 1.0, png_level: int = 1, *, instruction: str | None = None
+    ) -> None:
+        """instruction: 게임별 설명. 응답 형식 (JSON) 은 여기서 뒤에 붙인다."""
         region.validate()
         validate_scale(scale)
         self.region = region
         self.scale = scale
         self.png_level = png_level
-        self.instruction = (
-            DIALOGUE_STACKED_INSTRUCTION if isinstance(region, StackedRegion) else DIALOGUE_INSTRUCTION
-        )
+        if instruction is not None:
+            self.instruction = f"{instruction.strip()}\n{_JSON_FORMAT}"
+        elif isinstance(region, StackedRegion):
+            self.instruction = DIALOGUE_STACKED_INSTRUCTION
+        else:
+            self.instruction = DIALOGUE_INSTRUCTION
 
     def crop(self, image: Image.Image) -> PreparedImage:
         """영역 자르기 → 축소 → PNG."""
@@ -77,6 +84,6 @@ class DialogueHandler:
             )
         ]
 
-    def parse(self, response: ModelResponse | str) -> TranslationResult:
+    def parse(self, response: ModelResponse | str, *, allow_empty: bool = False) -> TranslationResult:
         text = response if isinstance(response, str) else response.text
-        return parse_translation(text)
+        return parse_translation(text, allow_empty=allow_empty)

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import threading
+import time
 from itertools import count
 
 import httpx2
@@ -19,7 +21,10 @@ from screen_translator.translation.model_client import (
     ModelTimeout,
     ModelUnavailable,
     OpenAICompatibleClient,
+    can_connect,
 )
+
+from tests.fakes import StallingServer
 
 BASE_URL = "http://127.0.0.1:11501/v1"
 
@@ -231,3 +236,49 @@ def test_error_event_during_stream_is_generation_error():
         client.chat([ChatMessage("user", "hi")], GenerationOptions())
     assert isinstance(info.value, ModelError)
     assert len(recorder.requests) == 1  # 재시도 없음
+
+
+# --- 요청 전체 마감 · 연결 닫기 (PU1-R1, R7). 실제 TCP 로 확인
+
+
+def real_client(server: StallingServer, timeout_s: float) -> OpenAICompatibleClient:
+    return OpenAICompatibleClient(EndpointConfig(base_url=server.base_url, model="m", timeout_s=timeout_s))
+
+
+@pytest.mark.parametrize("mode", ["silent", "partial"])
+def test_stalled_server_ends_at_deadline_and_next_request_works(mode):
+    with StallingServer(mode, "ok") as server:
+        client = real_client(server, timeout_s=0.5)
+        start = time.perf_counter()
+        with pytest.raises(ModelTimeout):
+            client.chat(MESSAGES, GenerationOptions())
+        assert time.perf_counter() - start < 0.9  # 고치기 전에는 최대 제한의 2배
+        assert server.disconnected.wait(1)  # 서버도 끊긴 것을 알고 생성을 멈출 수 있음
+        assert client.chat(MESSAGES, GenerationOptions(), timeout_s=5).text == "ok"
+
+
+def test_close_ends_request_in_progress():
+    with StallingServer("partial") as server:
+        client = real_client(server, timeout_s=30)
+        errors: list[BaseException] = []
+
+        def run() -> None:
+            try:
+                client.chat(MESSAGES, GenerationOptions())
+            except BaseException as exc:
+                errors.append(exc)
+
+        thread = threading.Thread(target=run, daemon=True)
+        thread.start()
+        assert server.received.wait(5)
+        client.close()
+        thread.join(2)
+        assert not thread.is_alive() and isinstance(errors[0], ModelUnavailable)
+        with pytest.raises(ModelUnavailable):
+            client.chat(MESSAGES, GenerationOptions())
+
+
+def test_can_connect():
+    with StallingServer() as server:
+        assert can_connect(server.base_url)
+    assert not can_connect(server.base_url, timeout_s=0.3)

@@ -1,17 +1,22 @@
-"""C08 ModelClient - OpenAI 호환 `/v1/chat/completions` 호출 (U0 첫 버전).
+"""C08 ModelClient - OpenAI 호환 `/v1/chat/completions` 호출.
 
 설계 근거: AC-06-1, AC-06-2, NFR-U0-02 · 04 · 14, PT-R1 · R2 · P4 · P5 · P6 · P8.
 - 요청은 한 번만 보낸다 (SDK 재시도 끔). 재시도는 호출하는 쪽이 정한다 (PT-R1)
-- 연결 제한 + 요청 전체 마감 시각의 2단계 제한 시간 (PT-R2)
+- 연결 제한 + 요청 전체 마감의 2단계 제한 시간 (PT-R2). 마감이 되면 연결을 닫아, 서버가 응답 도중
+  멈춰도 제한 시간 안에 끝난다 (PU1-R1). 닫은 연결은 다음 요청 때 새로 만든다
+- `close()` 는 다른 스레드에서 불러 진행 중 요청을 바로 끝낸다 (PU1-R7)
 - 항상 스트리밍으로 받아 첫 토큰 시간 · 전체 시간을 잰다 (PT-P4)
 """
 
 from __future__ import annotations
 
 import base64
+import socket
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Protocol, Sequence
+from urllib.parse import urlsplit
 
 import httpx2
 import openai
@@ -138,6 +143,17 @@ class ModelClient(Protocol):
 # ---------------------------------------------------------------------------
 
 
+def can_connect(base_url: str, timeout_s: float = 1.0) -> bool:
+    """서버 주소에 접속만 되는지 확인한다. 서버 종류와 상관없는 TCP 연결만 쓴다 (PU1-R3)."""
+    parts = urlsplit(base_url)
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    try:
+        with socket.create_connection((parts.hostname or "", port), timeout=timeout_s):
+            return True
+    except OSError:
+        return False
+
+
 def _to_openai_message(message: ChatMessage) -> dict[str, Any]:
     if not message.images:
         return {"role": message.role, "content": message.text}
@@ -172,7 +188,9 @@ class OpenAICompatibleClient:
         self._http_client = http_client
         self._clock = clock
         self._endpoint = endpoint
-        self._client = self._make_client(endpoint)
+        self._lock = threading.Lock()
+        self._closed = False
+        self._client: OpenAI | None = self._make_client(endpoint)
 
     def _make_client(self, endpoint: EndpointConfig) -> OpenAI:
         # 주소 하나에 클라이언트 1개를 만들어 재사용 (PT-P5). 재시도 끔 (PT-R1)
@@ -190,8 +208,33 @@ class OpenAICompatibleClient:
 
     def reconfigure(self, endpoint: EndpointConfig) -> None:
         """서버 · 모델 교체 (즉시 적용)."""
-        self._endpoint = endpoint
-        self._client = self._make_client(endpoint)
+        with self._lock:
+            self._endpoint = endpoint
+            self._client = self._make_client(endpoint)
+
+    def close(self) -> None:
+        """연결을 닫아 진행 중 요청을 바로 끝낸다. 그 뒤의 요청은 ModelUnavailable."""
+        with self._lock:
+            self._closed = True
+            client, self._client = self._client, None
+        if client is not None:
+            client.close()
+
+    def _acquire(self) -> OpenAI:
+        with self._lock:
+            if self._closed:
+                raise ModelUnavailable("연결을 닫음")
+            if self._client is None:
+                self._client = self._make_client(self._endpoint)
+            return self._client
+
+    def _expire(self, client: OpenAI) -> None:
+        """마감이 된 요청의 연결을 닫는다. 다음 요청은 새 연결을 쓴다."""
+        with self._lock:
+            if self._client is client:
+                self._client = None
+                self._http_client = None  # 밖에서 받은 연결도 이미 닫혀 다시 쓸 수 없음
+        client.close()
 
     def chat(
         self,
@@ -201,6 +244,35 @@ class OpenAICompatibleClient:
         timeout_s: float | None = None,
     ) -> ModelResponse:
         deadline_s = timeout_s if timeout_s is not None else self._endpoint.timeout_s
+        client = self._acquire()
+        expired = threading.Event()
+
+        def on_deadline() -> None:
+            expired.set()
+            self._expire(client)
+
+        timer = threading.Timer(deadline_s, on_deadline)
+        timer.daemon = True
+        timer.start()
+        try:
+            return self._chat(client, messages, options, deadline_s)
+        except Exception as exc:
+            # 연결을 닫으면 라이브러리마다 다른 오류가 나므로, 닫은 이유로 바꿔 알린다
+            if expired.is_set() and not isinstance(exc, ModelTimeout):
+                raise ModelTimeout(f"응답이 {deadline_s:g}초 안에 끝나지 않음") from exc
+            if self._closed and not isinstance(exc, ModelError):
+                raise ModelUnavailable("연결을 닫음") from exc
+            raise
+        finally:
+            timer.cancel()
+
+    def _chat(
+        self,
+        client: OpenAI,
+        messages: Sequence[ChatMessage],
+        options: GenerationOptions,
+        deadline_s: float,
+    ) -> ModelResponse:
         kwargs: dict[str, Any] = {
             "model": self._endpoint.model,
             "messages": [_to_openai_message(m) for m in messages],
@@ -222,7 +294,7 @@ class OpenAICompatibleClient:
         finish_reason: str | None = None
 
         try:
-            stream = self._client.chat.completions.create(**kwargs)
+            stream = client.chat.completions.create(**kwargs)
             try:
                 for chunk in stream:
                     now = self._clock()

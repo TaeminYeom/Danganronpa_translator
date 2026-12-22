@@ -86,3 +86,26 @@ def test_invalid_fields_are_parse_errors(body):
 def test_non_object_text_is_parse_error(text):
     with pytest.raises(ParseError):
         parse_translation(text)
+
+
+# --- U1: 줄바꿈, 대사 없음 (BR-U1-40, 41)
+
+
+def test_raw_newline_inside_string_is_read():
+    assert parse_translation('{"source": "一\n二", "translation": "하나\n둘"}').source == "一\n二"
+
+
+def test_both_empty_is_no_dialogue_only_when_allowed():
+    text = '{"speaker_source": "???", "source": "", "translation": " "}'
+    assert parse_translation(text, allow_empty=True).is_empty
+    with pytest.raises(ParseError):
+        parse_translation(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ['{"source": "はい", "translation": ""}', '{"source": "", "translation": "네"}', '{"source": ""}', "{}"],
+)
+def test_one_empty_or_missing_is_format_error(text):
+    with pytest.raises(ParseError):
+        parse_translation(text, allow_empty=True)
