@@ -182,3 +182,8 @@ images:
     screen: 선물
     use_in_benchmark: false
     note: "선물 미획득 상태, 이름과 설명이 물음표로 표시됨"
+  - file: 20261222235351_1.jpg
+    game: sdr2
+    screen_type: menu
+    use_in_benchmark: false
+    note: "백로그. 이전 대사를 보여 주는 화면으로, 현재 대사 자동 감지의 제외 샘플"

@@ -1,6 +1,6 @@
 """C03 ChangeDetector: 새 대사인지, 대사가 다 나타났는지 판정한다 (BR-U1-12, 15 ~ 22, 36, 62).
 
-캡처 스레드만 부른다. 새 화면마다 `update` 를 한 번 부르고, 번역을 요청할 때만 `STABLE` 이 나온다.
+캡처 스레드만 부른다. 새 화면마다 `update` 를 한 번 부른다.
 """
 
 from __future__ import annotations
@@ -12,11 +12,14 @@ from itertools import count
 from screen_translator.config.models import DialogueScreenSpec
 from screen_translator.recognition.evidence import ScreenEvidence, TextSignature
 
+NAME_BOX_FADE_DROP = 0.10
+
 
 class ChangeState(Enum):
     UNCHANGED = "unchanged"
     CHANGING = "changing"
     STABLE = "stable"  # 다 나타났고 번역을 요청해야 함
+    STABLE_PREVIOUS = "stable_previous"  # 글자가 사라져서 바로 앞 화면의 번역을 요청
 
 
 @dataclass(eq=False)
@@ -38,6 +41,7 @@ class ChangeDetector:
         self._spec = spec
         self._ids = count(1)
         self._previous: ScreenEvidence | None = None
+        self._unmarked_stable = False
         self._text_since = 0.0  # 지금 글자가 처음 보인 시각
         self._icon_since = 0.0  # 지금 글자와 아이콘이 함께 처음 보인 시각
         self._current: Dialogue | None = None
@@ -46,35 +50,58 @@ class ChangeDetector:
     def current(self) -> Dialogue | None:
         return self._current
 
+    def last_completed(self) -> Dialogue | None:
+        return self._last
+
     def reset(self) -> None:
         """게임 창을 다시 찾음. 마지막 대사는 기억한다 (BR-U1-62)."""
         self._previous = None
+        self._unmarked_stable = False
         self._leave()
 
     # ------------------------------------------------------------- 화면 1장
 
-    def update(self, evidence: ScreenEvidence, captured_at: float, *, is_dialogue: bool) -> ChangeState:
+    def update(
+        self, evidence: ScreenEvidence, captured_at: float, *, is_dialogue: bool, allow_previous_frame: bool = False
+    ) -> ChangeState:
         previous, self._previous = self._previous, evidence
+        unmarked_stable, self._unmarked_stable = self._unmarked_stable, False
+        if allow_previous_frame and unmarked_stable and previous is not None and evidence.name_box_visible:
+            if not evidence.text_present or self._fade_started(previous, evidence):
+                if self._complete(previous, self._text_since) is ChangeState.STABLE:
+                    self._leave()
+                    return ChangeState.STABLE_PREVIOUS
         if not evidence.text_present:
             changed = self._current is not None
             self._leave()
             return ChangeState.CHANGING if changed else ChangeState.UNCHANGED
 
-        if self._current is None or previous is None or not self._same(previous.signature, evidence.signature):
+        if self._current is None or previous is None or not self._same_text(previous, evidence):
             self._text_changed(previous, evidence, captured_at)
             return ChangeState.CHANGING
 
-        icon_stayed = evidence.icon_visible and previous.icon_visible
+        has_icon = evidence.icon_visible or (allow_previous_frame and previous.icon_visible)
         if evidence.icon_visible and not previous.icon_visible:
             self._icon_since = captured_at
-        if self._current.complete or not is_dialogue:
+        if self._current.complete:
             return ChangeState.UNCHANGED
-        if icon_stayed:
+        if has_icon and (is_dialogue or allow_previous_frame):
             return self._complete(evidence, self._icon_since)
-        if evidence.auto_visible and not evidence.icon_visible:
+        if is_dialogue and evidence.auto_visible and not evidence.icon_visible:
             if captured_at - self._text_since >= self._spec.stable_s:
                 return self._complete(evidence, self._text_since)
+        self._unmarked_stable = (
+            allow_previous_frame and previous.name_box_visible and evidence.name_box_visible
+            and not previous.auto_visible and not evidence.auto_visible
+        )
         return ChangeState.UNCHANGED
+
+    @staticmethod
+    def _fade_started(previous: ScreenEvidence, now: ScreenEvidence) -> bool:
+        return (
+            previous.name_box_vivid_ratio - now.name_box_vivid_ratio >= NAME_BOX_FADE_DROP
+            and previous.signature.lost_in(now.signature) >= 0.8
+        )
 
     def _text_changed(self, previous: ScreenEvidence | None, now: ScreenEvidence, captured_at: float) -> None:
         self._text_since = self._icon_since = captured_at
@@ -89,7 +116,7 @@ class ChangeDetector:
     def _complete(self, evidence: ScreenEvidence, completed_at: float) -> ChangeState:
         current, last = self._current, self._last
         assert current is not None
-        if last is not None and self._same(last.signature, evidence.signature):
+        if last is not None and self._matches_last(last.signature, evidence.signature):
             last.completed_at = completed_at
             self._current = last  # 같은 대사: 번호를 되돌림 (BR-U1-20)
             if not (last.needs_retry and last.left_screen):
@@ -120,7 +147,7 @@ class ChangeDetector:
         last, now = self._last, self._previous
         if self._current is None or now is None:
             return None
-        if last is not None and not self._current.complete and self._same(last.signature, now.signature):
+        if last is not None and not self._current.complete and self._matches_last(last.signature, now.signature):
             # 메뉴를 닫은 직후처럼 마지막 대사가 다시 나타났고 아직 확인 전
             last.completed_at = self._text_since
             self._current = last
@@ -139,6 +166,14 @@ class ChangeDetector:
 
     def _same(self, a: TextSignature, b: TextSignature) -> bool:
         return a.difference(b) <= self._spec.same_text_max_diff
+
+    def _same_text(self, previous: ScreenEvidence, now: ScreenEvidence) -> bool:
+        return self._same(previous.signature, now.signature) or (
+            previous.name_box_visible and now.name_box_visible and previous.signature.same_glyphs(now.signature)
+        )
+
+    def _matches_last(self, a: TextSignature, b: TextSignature) -> bool:
+        return self._same(a, b) or a.same_glyphs(b)
 
     def _leave(self) -> None:
         if self._current is not None and self._current is self._last:

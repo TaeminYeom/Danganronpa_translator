@@ -120,5 +120,5 @@ def test_shipped_definitions_ignore_drawn_dialogues():
     from screen_translator.recognition.panels import PanelReader
 
     reader = PanelReader(PROFILE.panels)
-    assert [spec.name for spec in PROFILE.panels] == ["도움말", "통신부", "메인 메뉴"]
+    assert {"도움말", "통신부", "메인 메뉴"} <= {spec.name for spec in PROFILE.panels}
     assert all(reader.find(image) is None for image in (screen("HELLO", icon=True), box_screen("HELLO")))

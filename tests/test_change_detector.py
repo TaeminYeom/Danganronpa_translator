@@ -26,12 +26,12 @@ class Player:
     def __init__(self):
         self.detector, self.now, self.requests = ChangeDetector(SPEC), 0.0, []
 
-    def show(self, text, *, icon=False, auto=False, times=1):
+    def show(self, text, *, icon=False, auto=False, name_box=False, times=1):
         state = None
         for _ in range(times):
-            evidence = ScreenEvidence(icon, auto, bool(text), signature(text))
+            evidence = ScreenEvidence(icon, auto, bool(text), signature(text), name_box)
             is_dialogue = ScreenClassifier().classify(evidence) == DIALOGUE
-            state = self.detector.update(evidence, round(self.now, 1), is_dialogue=is_dialogue)
+            state = self.detector.update(evidence, round(self.now, 1), is_dialogue=is_dialogue, allow_previous_frame=True)
             if state is ChangeState.STABLE:
                 found = self.detector.current()
                 self.requests.append((found.dialogue_id, found.completed_at, round(self.now, 1)))
@@ -63,7 +63,43 @@ def test_requested_once_after_all_letters_appear(player):
 def test_icon_after_the_text_counts_from_the_icon(player):
     player.show("ABCD", times=3)
     player.show("ABCD", icon=True, times=5)
-    assert player.requests == [(1, 0.3, 0.4)]
+    assert player.requests == [(1, 0.3, 0.3)]
+
+
+def test_text_stable_when_icon_is_visible_in_only_the_previous_frame(player):
+    player.show("ABCD", icon=True)
+    assert player.requests == []
+    player.show("ABCD")
+    assert player.requests == [(1, 0.0, 0.1)]
+
+
+def test_text_without_icon_can_complete_when_text_clears_and_name_box_stays(player):
+    player.show("ABCD", name_box=True, times=2)
+    assert player.requests == []
+    assert player.show("", name_box=True) is ChangeState.STABLE_PREVIOUS
+    assert player.detector.current() is None
+    assert player.detector.last_completed().signature.difference(signature("ABCD")) == 0
+
+
+def test_text_disappearing_with_name_box_cannot_complete_without_icon(player):
+    player.show("ABCD", name_box=True, times=2)
+    assert player.show("") is ChangeState.CHANGING
+
+
+def test_single_text_frame_cannot_complete_when_name_box_stays(player):
+    player.show("ABCD", name_box=True)
+    assert player.show("", name_box=True) is ChangeState.CHANGING
+
+
+def test_glyph_match_tolerates_outline_movement_but_requires_each_glyph():
+    before = np.zeros((20, 35), dtype=bool)
+    before[5:15, 5:8] = True
+    shifted = np.roll(before, 1, axis=1)
+    with_new_glyph = shifted.copy()
+    with_new_glyph[5:15, 12:14] = True
+    baseline = TextSignature(before)
+    assert baseline.same_glyphs(TextSignature(shifted))
+    assert not baseline.same_glyphs(TextSignature(with_new_glyph))
 
 
 def test_old_icon_left_on_the_next_dialogue(player):

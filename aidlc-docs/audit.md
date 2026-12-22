@@ -2171,3 +2171,11 @@ Win+D였는데 네가 말한대로 다른 창 뒤로 가려졌나보다."
 **Context**: 위임 (2026-12-22T08:58:40Z). 게임이 필요한 Step 8 은 남김
 
 ---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T09:23:31Z
+**User Input**: "/goal 계획된 unit construction 모두 진행
+게임 실제 실행이 필요한 순간은 잠시 미루고 임시로 기록하고 넘어감."
+**Context**: CONSTRUCTION - Functional Design (overlay) · UserPromptSubmit hook
+
+---
+

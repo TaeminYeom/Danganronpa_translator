@@ -146,6 +146,7 @@ class CaptureStage:
         """판정을 새로 시작한다. 마지막 대사는 기억하지 않는다 (BR-U3-75)."""
         self._reader = ScreenEvidenceReader(spec) if spec else None
         self._detector = ChangeDetector(spec) if spec else None
+        self._previous_dialogue_frame: Frame | None = None
 
     def _switch_auto(self, enabled: bool) -> None:
         if enabled == self._auto:
@@ -208,13 +209,17 @@ class CaptureStage:
         """정보 화면 위에서도 계속 넣는다. 닫고 같은 대사로 돌아온 것을 알아야 한다 (BR-U4-03, 16)."""
         assert self._detector is not None
         evidence, is_dialogue = self._read(frame)
-        is_dialogue = is_dialogue and not on_panel
-        if self._detector.update(evidence, frame.captured_at, is_dialogue=is_dialogue) is ChangeState.STABLE:
-            dialogue = self._detector.current()
-            assert dialogue is not None and dialogue.completed_at is not None
+        previous, self._previous_dialogue_frame = self._previous_dialogue_frame, frame
+        state = self._detector.update(
+            evidence, frame.captured_at, is_dialogue=is_dialogue and not on_panel, allow_previous_frame=not on_panel
+        )
+        if state in (ChangeState.STABLE, ChangeState.STABLE_PREVIOUS):
+            requested = previous if state is ChangeState.STABLE_PREVIOUS else frame
+            dialogue = self._detector.last_completed()
+            assert requested is not None and dialogue is not None and dialogue.completed_at is not None
             self._put(
                 TranslationJob(
-                    next(self._job_numbers), Trigger.AUTO, frame, dialogue.completed_at, dialogue.dialogue_id
+                    next(self._job_numbers), Trigger.AUTO, requested, dialogue.completed_at, dialogue.dialogue_id
                 )
             )
 
@@ -222,6 +227,7 @@ class CaptureStage:
         """캡처를 새로 시작함 (게임 창을 다시 찾음, 끊김). 마지막 대사는 기억한다 (BR-U1-62)."""
         if self._detector is not None:
             self._detector.reset()
+        self._previous_dialogue_frame = None
         self._panels.reset()
 
     def _new_frame(self, frame: Frame) -> None:

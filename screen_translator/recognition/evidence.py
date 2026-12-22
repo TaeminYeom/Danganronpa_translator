@@ -21,6 +21,7 @@ TEXT_SCALE = 0.5
 TEXT_BRIGHT = 190
 TEXT_DARK = 110
 _NEAR = np.ones((15, 15), np.uint8)
+_GLYPH_NEIGHBORS = np.ones((3, 3), np.uint8)
 
 
 @dataclass(frozen=True, eq=False)
@@ -42,6 +43,15 @@ class TextSignature:
         own = np.count_nonzero(self.mask)
         return float(np.count_nonzero(self.mask & ~later.mask)) / own if own else 0.0
 
+    def same_glyphs(self, other: TextSignature) -> bool:
+        """같은 글자의 윤곽이 1픽셀 흔들린 경우. 양쪽에 새 획이 생겼는지 확인한다."""
+        a, b = (np.atleast_2d(mask).astype(np.uint8) for mask in (self.mask, other.mask))
+        a_near = cv2.dilate(a, _GLYPH_NEIGHBORS)
+        b_near = cv2.dilate(b, _GLYPH_NEIGHBORS)
+        # 글자가 많으면 안티앨리어싱 차이도 늘어난다. 짧은 대사는 더 엄격히 비교한다.
+        noise = max(2, min(16, min(cv2.countNonZero(a), cv2.countNonZero(b)) // 500))
+        return cv2.countNonZero(a & (1 - b_near)) <= noise and cv2.countNonZero(b & (1 - a_near)) <= noise
+
 
 @dataclass(frozen=True, eq=False)
 class ScreenEvidence:
@@ -49,6 +59,8 @@ class ScreenEvidence:
     auto_visible: bool
     text_present: bool
     signature: TextSignature
+    name_box_visible: bool = False
+    name_box_vivid_ratio: float = 0.0
 
 
 class ScreenEvidenceReader:
@@ -58,11 +70,20 @@ class ScreenEvidenceReader:
     def read(self, image: np.ndarray) -> ScreenEvidence:
         """image: 기준 크기의 RGB 배열."""
         signature = self.text(image)
+        icon_visible = self._visible(image, self._spec.progress_icon)
+        auto_visible = self._visible(image, self._spec.auto_mark)
+        text_present = signature.ratio >= self._spec.min_text_ratio
+        name_box = self._spec.speaker_box
+        name_vivid = None
+        if name_box is not None and (not text_present or not (icon_visible or auto_visible)):
+            name_vivid = self.vivid_ratio(image, name_box.area)
         return ScreenEvidence(
-            icon_visible=self._visible(image, self._spec.progress_icon),
-            auto_visible=self._visible(image, self._spec.auto_mark),
-            text_present=signature.ratio >= self._spec.min_text_ratio,
+            icon_visible=icon_visible,
+            auto_visible=auto_visible,
+            text_present=text_present,
             signature=signature,
+            name_box_visible=name_box is not None and name_vivid is not None and name_vivid >= name_box.min_vivid_ratio,
+            name_box_vivid_ratio=name_vivid or 0.0,
         )
 
     def name_box_visible(self, image: np.ndarray) -> bool:

@@ -41,6 +41,7 @@ from tools.recording.reader import RecordingError, RecordingReader  # noqa: E402
 RECORDINGS = ROOT / "data" / "recordings"
 ANSWERS = "answers.yaml"
 EPS = 0.001  # 저장할 때 반올림한 시각의 차이
+MIN_COMPLETE_FRAMES = 2
 
 
 class AnswerError(Exception):
@@ -89,6 +90,7 @@ class ReplayReport:
     unanswered: list[AutoRequest] = field(default_factory=list)  # 정답에 없는 구간의 요청 → 정답을 보완해야 함
     counted: int = 0
     excluded: int = 0  # 빠진 화면이 있어 세지 않은 대사
+    too_short: int = 0  # 완성된 화면이 2장 미만인 대사
 
     @property
     def criteria(self) -> list[tuple[str, list]]:
@@ -96,7 +98,7 @@ class ReplayReport:
             ("다 나타난 대사를 놓침", self.missed),
             ("같은 대사를 두 번 이상 요청", self.repeated),
             ("대사가 아닌 화면을 번역", self.non_dialogue),
-            ("나타나는 도중에 요청", self.too_early),
+            ("완성을 확인하기 전에 요청", self.too_early),
         ]
 
     @property
@@ -146,7 +148,7 @@ def replay(reader: RecordingReader, spec: DialogueScreenSpec) -> tuple[list[Auto
         job = slots.take(0)  # 바로 꺼내므로 대기 중에 밀리는 일이 없음
         if job is not None:
             assert job.dialogue_id is not None
-            requests.append(AutoRequest(frame.no, frame.captured_at, job.started_at, job.dialogue_id))
+            requests.append(AutoRequest(job.frame.no, job.frame.captured_at, job.started_at, job.dialogue_id))
     return requests, spent
 
 
@@ -177,11 +179,15 @@ def evaluate(
         if any(expected.appeared_at - EPS <= t < expected.ended_at for t in dropped):
             report.excluded += 1  # BR-U1-72
             continue
+        complete_frames = sum(expected.completed_at - EPS <= t < expected.ended_at - EPS for t in frame_times)
+        if complete_frames < MIN_COMPLETE_FRAMES:
+            report.too_short += 1
+            report.too_early.extend(found)
+            continue
         report.counted += 1
         report.too_early += [r for r in found if r.captured_at < expected.completed_at - EPS]
         report.repeated += found if expected.same_as_previous else found[1:]
-        seen_complete = any(expected.completed_at - EPS <= t < expected.ended_at - EPS for t in frame_times)
-        if not found and seen_complete and not expected.same_as_previous:
+        if not found and not expected.same_as_previous:
             report.missed.append(expected)
     for start, end in answers.non_dialogue_ranges:
         report.non_dialogue += take(start, end)
@@ -206,7 +212,7 @@ def run(folder: Path, root: Path = ROOT) -> bool | None:
         return None
     answers = load_answers(path)
     report = evaluate(requests, answers, reader.frame_times, reader.dropped)
-    print(f"  정답 대사 {report.counted}개 (빠진 화면 때문에 뺀 것 {report.excluded}개)")
+    print(f"  정답 대사 {report.counted}개 (누락 화면 {report.excluded}개, 완성 화면 2장 미만 {report.too_short}개 제외)")
     for name, found in report.criteria:
         print(f"  {'✅' if not found else '❌'} {name}: {len(found)}건")
         for item in found:

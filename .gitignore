@@ -19,3 +19,6 @@ test/**/*.webp
 # AI-DLC 규칙 · Claude Code 스킬 · 훅 - 외부에서 받은 자료라 공개 저장소에 올리지 않음 (로컬에만 둠)
 .aidlc-rule-details/
 .claude/
+/.agents/skills/aidlc/
+/.agents/skills/aidlc-*/
+/.agents/skills/traceability-check/

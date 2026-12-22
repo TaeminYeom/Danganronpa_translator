@@ -50,6 +50,13 @@ def test_dialogue_without_a_complete_frame_is_not_missed():
     assert counts(judge([], times=[1.0, 1.9, 4.0])) == [0, 0, 0, 0]
 
 
+def test_single_complete_frame_is_not_a_target_but_two_frames_are():
+    report = judge([], times=[1.9, 2.0, 4.0])
+    assert report.too_short == 1 and report.counted == 0 and not report.missed
+    assert counts(judge([request(2.0)], times=[1.9, 2.0, 4.0])) == [0, 0, 0, 1]
+    assert counts(judge([], times=[1.9, 2.0, 2.1, 4.0])) == [1, 0, 0, 0]
+
+
 def test_repeated_same_dialogue_should_not_be_requested():
     again = ExpectedDialogue(4.0, 4.5, 6.0, same_as_previous=True)
     assert counts(judge([request(2.1)], [NORMAL, again])) == [0, 0, 0, 0]
@@ -133,7 +140,7 @@ def test_report_and_exit_code(recording, capsys):
     path.write_text(ANSWERS.format(confirmed="true"), encoding="utf-8")
     assert tool.main([str(recording)]) == 0 and capsys.readouterr().out.count("✅") == 4
     path.write_text(ANSWERS.format(confirmed="true").replace("completed_at: 0.7", "completed_at: 0.9"), encoding="utf-8")
-    assert tool.main([str(recording)]) == 1 and "❌ 나타나는 도중에 요청: 1건" in capsys.readouterr().out
+    assert tool.main([str(recording)]) == 1 and "❌ 완성을 확인하기 전에 요청: 1건" in capsys.readouterr().out
 
 
 def test_no_recordings_is_skipped(tmp_path, monkeypatch, capsys):
