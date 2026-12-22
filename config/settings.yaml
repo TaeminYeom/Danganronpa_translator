@@ -31,7 +31,7 @@ display:
 
 # 아래는 아직 동작하지 않음 (다음 단계에서 사용)
 context:
-  lines: 3
+  lines: 3                   # 요청에 함께 보낼 직전 대사 수 (0 ~ 20, 0 = 보내지 않음)
 review:
   enabled: false
   max_retries: 1

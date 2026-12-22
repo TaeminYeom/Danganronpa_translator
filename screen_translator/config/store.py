@@ -63,12 +63,14 @@ def _number(*, above: float | None = None, at_least: float | None = None, at_mos
     return check
 
 
-def _integer(at_least: int) -> Check:
+def _integer(at_least: int, at_most: int | None = None) -> Check:
     def check(value: Any) -> int:
         if isinstance(value, bool) or not isinstance(value, int):
             raise _Invalid(f"정수여야 함: {value!r}")
         if value < at_least:
             raise _Invalid(f"{at_least} 이상이어야 함: {value!r}")
+        if at_most is not None and value > at_most:
+            raise _Invalid(f"{at_most} 이하여야 함: {value!r}")
         return value
 
     return check
@@ -133,7 +135,7 @@ _SETTINGS: dict[str, tuple[type, dict[str, Check]]] = {
         m.DisplaySettings,
         {"lines": _integer(1), "font_size": _integer(8), "always_on_top": _boolean, "show_source": _boolean},
     ),
-    "context": (m.ContextSettings, {"lines": _integer(0)}),
+    "context": (m.ContextSettings, {"lines": _integer(0, 20)}),
     "review": (m.ReviewSettings, {"enabled": _boolean, "max_retries": _integer(0)}),
 }
 

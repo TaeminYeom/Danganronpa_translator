@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any, Protocol, Sequence
+from typing import Protocol, Sequence
 
 from PIL import Image
 
+from screen_translator.glossary.glossary import Glossary
 from screen_translator.handlers.image_ops import PreparedImage
 from screen_translator.handlers.parsing import TranslationResult
+from screen_translator.translation.context import ContextEntry
 from screen_translator.translation.model_client import ChatMessage, ModelResponse
 
 
@@ -17,7 +19,7 @@ class ScreenHandler(Protocol):
     def crop(self, image: Image.Image) -> PreparedImage: ...
 
     def build_messages(
-        self, prepared: PreparedImage, glossary: Sequence[Any] = (), context: Sequence[Any] = ()
+        self, prepared: PreparedImage, glossary: Glossary | None = None, context: Sequence[ContextEntry] = ()
     ) -> list[ChatMessage]: ...
 
     def parse(self, response: ModelResponse | str, *, allow_empty: bool = False) -> TranslationResult: ...

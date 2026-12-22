@@ -5,9 +5,11 @@ from __future__ import annotations
 import pytest
 from PIL import Image
 
+from screen_translator.glossary.glossary import Glossary, GlossaryEntry
 from screen_translator.handlers.dialogue import DIALOGUE_INSTRUCTION, DIALOGUE_STACKED_INSTRUCTION, DialogueHandler
 from screen_translator.handlers.image_ops import FULL_REGION, RegionError, RegionPart, RegionSpec, StackedRegion
 from screen_translator.handlers.parsing import ParseError
+from screen_translator.translation.context import ContextEntry
 from screen_translator.translation.model_client import ModelResponse
 
 
@@ -42,11 +44,17 @@ def test_parse_error_propagates():
         DialogueHandler(FULL_REGION).parse(response("no json"))
 
 
-def test_glossary_and_context_not_supported_yet():
-    handler = DialogueHandler(FULL_REGION)
+def test_glossary_and_context_are_added_to_the_request():
+    handler = DialogueHandler(FULL_REGION, instruction="Translate.")
     prepared = handler.crop(Image.new("RGB", (10, 10)))
-    with pytest.raises(NotImplementedError):
-        handler.build_messages(prepared, glossary=["x"])
+    glossary = Glossary([GlossaryEntry("term", "超高校級", "초고교급")])
+    context = [ContextEntry("우사미", "はい", "네")]
+    text = handler.build_messages(prepared, glossary, context)[0].text
+    assert text.startswith("Translate.\nGlossary") and "超高校級 = 초고교급" in text
+    assert text.endswith("우사미: はい -> 네")
+    # 비어 있으면 U1 의 요청과 글자까지 같음 (BR-U2-16)
+    plain = handler.build_messages(prepared)[0].text
+    assert handler.build_messages(prepared, Glossary(), [])[0].text == plain == handler.instruction
 
 
 def test_invalid_settings_rejected_at_construction():
@@ -103,8 +111,8 @@ def test_single_region_instruction_unchanged_from_measured_text():
     )
 
 
-def test_shipped_profile_instruction_equals_measured_one():
-    """프로필로 옮긴 지시문이 U0 에서 측정한 문구와 글자까지 같아야 품질 · 속도 결과가 그대로 유효함."""
+def test_shipped_profile_instruction_starts_with_measured_one():
+    """화면 설명은 U0 에서 측정한 문구와 글자까지 같아야 결과가 유효함. 뒤에 붙인 안내는 U2 에서 40장으로 확인."""
     from pathlib import Path
 
     from screen_translator.config.store import ConfigStore
@@ -112,7 +120,10 @@ def test_shipped_profile_instruction_equals_measured_one():
     root = Path(__file__).resolve().parent.parent
     _, profile = ConfigStore(root / "config" / "settings.yaml", root / "profiles").load("sdr2")
     handler = DialogueHandler(profile.translate_region, profile.scale, instruction=profile.instruction)
-    assert handler.instruction == DIALOGUE_STACKED_INSTRUCTION
+    measured, response_format = DIALOGUE_STACKED_INSTRUCTION.split("Return only one JSON")
+    assert handler.instruction.startswith(measured)
+    assert handler.instruction.endswith(response_format)
+    assert "クン/くん = 군" in handler.instruction  # 호칭 (BR-U2-14)
 
 
 def test_registry_falls_back_to_dialogue():

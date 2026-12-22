@@ -23,6 +23,11 @@ instruction: |
   - Bottom: the dialogue area. In some screens the speaker's name is written horizontally just above the dialogue text instead.
   Copy the speaker's name character by character exactly as shown. "???" is a valid speaker name; copy it as is.
   Do not guess or complete a name you cannot read clearly. Ignore the character artwork: the character shown is often not the speaker.
+  If the dialogue is only dots such as "……", copy the dots as both source and translation.
+  Keep honorifics after names: クン/くん = 군, さん = 씨, ちゃん = 쨩, 様 = 님, 先輩 = 선배.
+
+# 용어집 (이 파일과 같은 폴더). 앱에는 U3 에서 적용됨. 고친 뒤 확인: tools/check_glossary.py --profile sdr2
+glossary_path: glossary.yaml
 
 # 대사 화면 판정. 시작값이며 플레이 녹화로 조정함 (U1 business-rules.md 2-4)
 dialogue_screen:

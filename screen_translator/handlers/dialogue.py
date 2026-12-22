@@ -2,17 +2,20 @@
 
 설계 근거: AC-04-1, BR-U0-07 ~ 13, CQ1 A (화자 원문 · 한국어, 대사 원문 · 한국어 4개 항목).
 앱은 프로필의 지시문을 넘긴다 (BR-U1-05). 넘기지 않으면 U0 측정 때의 문구를 쓴다 (측정 도구).
-용어집 · 문맥 (U2) 은 아직 받지 않는다. 비어 있지 않은 값을 넘기면 NotImplementedError.
+용어집 · 직전 대사를 넣은 글은 PromptBuilder 가 만든다 (U2).
 """
 
 from __future__ import annotations
 
-from typing import Any, Sequence
+from typing import Sequence
 
 from PIL import Image
 
+from screen_translator.glossary.glossary import Glossary
 from screen_translator.handlers.image_ops import PreparedImage, Region, StackedRegion, prepare, validate_scale
 from screen_translator.handlers.parsing import TranslationResult, parse_translation
+from screen_translator.handlers.prompt import PromptBuilder
+from screen_translator.translation.context import ContextEntry
 from screen_translator.translation.model_client import ChatMessage, ImagePart, ModelResponse
 
 _JSON_FORMAT = """\
@@ -53,12 +56,15 @@ class DialogueHandler:
         self.region = region
         self.scale = scale
         self.png_level = png_level
-        if instruction is not None:
-            self.instruction = f"{instruction.strip()}\n{_JSON_FORMAT}"
-        elif isinstance(region, StackedRegion):
-            self.instruction = DIALOGUE_STACKED_INSTRUCTION
-        else:
-            self.instruction = DIALOGUE_INSTRUCTION
+        if instruction is None:
+            measured = DIALOGUE_STACKED_INSTRUCTION if isinstance(region, StackedRegion) else DIALOGUE_INSTRUCTION
+            instruction = measured.removesuffix(_JSON_FORMAT)
+        self.prompt = PromptBuilder(instruction, _JSON_FORMAT)
+
+    @property
+    def instruction(self) -> str:
+        """용어집이 없을 때의 요청 글."""
+        return self.prompt.prefix()
 
     def crop(self, image: Image.Image) -> PreparedImage:
         """영역 자르기 → 축소 → PNG."""
@@ -67,15 +73,15 @@ class DialogueHandler:
     def build_messages(
         self,
         prepared: PreparedImage,
-        glossary: Sequence[Any] = (),
-        context: Sequence[Any] = (),
+        glossary: Glossary | None = None,
+        context: Sequence[ContextEntry] = (),
         *,
         request_tag: str | None = None,
     ) -> list[ChatMessage]:
         """request_tag: 측정 전용. 요청마다 다른 값을 붙여 서버의 프롬프트 캐시 재사용을 막는다 (NFR-U0-05)."""
-        if glossary or context:
-            raise NotImplementedError("용어집 · 문맥은 U2 에서 지원")
-        text = self.instruction if request_tag is None else f"{self.instruction}\n(request id: {request_tag})"
+        text = self.prompt.build(glossary, context)
+        if request_tag is not None:
+            text = f"{text}\n(request id: {request_tag})"
         return [
             ChatMessage(
                 role="user",

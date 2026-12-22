@@ -3,7 +3,7 @@
 **슈퍼 단간론파2** 의 일본어 게임 화면을 캡처해 VLM (이미지를 읽는 언어 모델) 으로 읽고, 한국어 번역을 옆 모니터의 창에 띄우는 Windows 프로그램입니다.
 출시 예정인 **슈퍼 단간론파 2x2** 에 쓰기 전에 만들어 보는 시제품이기도 합니다. 2x2 는 엔진 코드를 고치지 않고 게임 프로필을 하나 더 추가해서 지원하는 것이 목표입니다.
 
-> **현재 상태**: 첫 단계 (U0) 인 **응답 시간 측정 도구**만 있습니다. 실제로 게임을 번역하는 프로그램 (`python main.py`) 은 다음 단계 (U1) 에서 만듭니다.
+> **현재 상태**: `python main.py --profile sdr2` 로 실행한 뒤 `F9` 를 누르면 지금 화면의 대사를 번역합니다 (실제 게임에서 확인). 대사가 바뀔 때 저절로 번역하는 기능은 플레이 녹화로 정확도를 확인하기 전이라 꺼 두었습니다.
 
 ## 목표
 
@@ -15,13 +15,14 @@
 
 번역 방식은 **VLM 한 번 호출**입니다. 잘라낸 화면 이미지를 보내면 모델이 화자 · 일본어 원문 · 한국어 번역을 JSON 으로 돌려줍니다. OCR 결과를 번역 모델에 넘기는 2단계 방식은 지금 범위에서 제외했습니다 (요구사항 FR-04).
 
-## 처리 흐름 (계획)
+## 처리 흐름
 
 ```
 게임 화면 캡처 → 대사 영역 변화 감지 → 영역 자르기 · 축소 → VLM (Ollama, OpenAI 호환 API)
    → 결과 형식 검증 → 용어집 · 화자 표기 적용 → 번역 창 표시 · 기록 · 캐시
 ```
 
+- 지금 되는 것은 단축키 번역과 번역 창 표시까지입니다. 용어집 · 화자 표기 · 직전 대사는 만들어 두었고 (U2), U3 에서 번역 창에 연결합니다. 기록 · 캐시도 U3 에서 만듭니다
 - 화면이 바뀌지 않으면 모델을 부르지 않습니다
 - 기본은 로컬 Ollama 입니다. 로컬 속도가 모자라면 사용자가 설정으로 고른 경우에만 OpenAI 호환 외부 엔드포인트를 씁니다 (이때 화면 이미지와 대사가 외부로 전송됨)
 
@@ -30,8 +31,8 @@
 | 단계 | 이름 | 완료되면 할 수 있는 것 | 상태 |
 | --- | --- | --- | --- |
 | U0 | latency-spike (응답 시간 측정) | 저장된 스크린샷으로 모델 · 영역 · 축소 조합별 응답 시간을 재고, 쓸 모델 · 방식을 정함 | 완료 |
-| U1 | core-pipeline (기본 번역 흐름) | `python main.py --profile sdr2` 실행 → 단축키로 현재 대사를 번역 (먼저 구현), 이어서 대사가 바뀌면 자동으로 번역 창에 번역이 뜸 | 다음 차례 |
-| U2 | translation-quality (번역 품질) | 용어집 · 화자 표기 · 직전 대사 문맥 반영 | 예정 |
+| U1 | core-pipeline (기본 번역 흐름) | `python main.py --profile sdr2` 실행 → 단축키로 현재 대사를 번역 (먼저 구현), 이어서 대사가 바뀌면 자동으로 번역 창에 번역이 뜸 | 진행 중 (단축키 번역 완료, 자동 번역은 녹화로 조정 예정) |
+| U2 | translation-quality (번역 품질) | 용어집 · 화자 표기 · 직전 대사 문맥 반영 | 기능 완성, 번역 창 연결은 U3 |
 | U3 | control-storage (조작 · 저장) | 나머지 단축키 (켜기 · 끄기, 원문 보기), 번역 기록 · 캐시, 설정 즉시 적용, 서버 전환 | 예정 |
 | U4 | menu-item-screens (메뉴 · 아이템) | 메뉴 · 아이템 · 증거품 화면 번역 | 예정 |
 | U5 | overlay (오버레이) | 게임 화면 위 자막으로 표시 | 예정 |
@@ -60,7 +61,9 @@
 - Windows 11, Python 3.12
 - NVIDIA GPU (`nvidia-smi` 사용). 개발 PC 는 i7-10700K, DDR4 64GB, RTX 3090 24GB
 - [Ollama](https://ollama.com) (OpenAI 호환 `/v1` 사용)
-- 게임 해상도 2560x1440
+- 게임은 **테두리 없는 창 모드**로 실행. 캡처한 화면은 2560x1440 으로 맞춰 처리하며, 3840x2160 모니터에서 확인했습니다
+- 마우스 · 키보드 조작 기준입니다. 컨트롤러로 조작할 때 나오는 진행 아이콘은 자동 번역이 알아보지 못합니다
+- Windows HDR 을 켠 상태는 확인하지 않았습니다
 
 ## 준비
 
@@ -77,6 +80,84 @@ pip install -r requirements.txt
    - `OLLAMA_KEEP_ALIVE` = `-1` (모델을 계속 올려 둠)
 2. Ollama 를 다시 시작합니다.
 3. 측정 설정 `config/benchmark.yaml` 의 `server.base_url` 이 Ollama 주소와 같은지 확인합니다 (기본 `http://127.0.0.1:11501/v1`).
+
+## 번역 프로그램 실행
+
+1. Ollama 와 게임을 켭니다. 켜는 순서는 상관없습니다.
+2. 프로그램을 실행합니다. 번역 창이 뜨고, 모델이 준비될 때까지 십여 초 걸릴 수 있습니다.
+
+   ```powershell
+   .venv\Scripts\activate
+   python main.py --profile sdr2
+   ```
+
+3. 게임에서 대사가 나왔을 때 `F9` 를 누르면 번역 창에 화자와 번역이 뜹니다. 끝내려면 번역 창을 닫습니다.
+
+- 게임이나 Ollama 를 껐다 켜도 프로그램은 계속 기다렸다가 저절로 이어집니다
+- `(화자 미확인)` 은 화자를 읽지 못했거나, 화자 이름이 원래 없는 대사라는 뜻입니다
+- 메뉴 · 아이템 화면은 아직 제대로 번역하지 못합니다 (U4)
+- 오류와 소요 시간은 `data/logs/app.log` 에 남습니다. 화면 이미지와 API 키는 남기지 않습니다
+
+### 설정
+
+| 파일 | 내용 |
+| --- | --- |
+| `config/settings.yaml` | 서버 주소 · 모델, 제한 시간, 단축키, 표시 줄 수 · 글자 크기, 원문 함께 표시, 자동 번역 켜기 (`auto.enabled`) |
+| `profiles/sdr2/profile.yaml` | 게임별 값: 캡처할 게임, 번역할 화면 영역, 모델에 주는 설명, 대사 화면 판정 값 |
+| `profiles/sdr2/glossary.yaml` | 용어집 (아래 참고) |
+
+바꾼 값은 프로그램을 다시 실행하면 적용됩니다. `server.base_url` 을 외부 주소로 바꾸면 화면 이미지와 대사가 그 서버로 전송됩니다.
+
+### 용어집 고치기
+
+> 용어집은 아직 번역 창에 적용되지 않습니다 (U3 에서 연결). 지금은 아래 확인 도구로 용어집을 적용한 번역을 볼 수 있습니다.
+> **스포일러 주의**: `glossary.yaml` 의 "이야기 뒷부분" 아래에는 결말을 짐작할 수 있는 이름과 용어가 있습니다.
+
+`profiles/sdr2/glossary.yaml` 은 AI 가 공개 자료를 보고 쓴 초안입니다. 마음에 들지 않는 표기는 `target` 을 고치면 됩니다. 항목을 더할 때는 이렇게 적습니다.
+
+```yaml
+  - category: person              # person (인명), place (지명), term (용어)
+    source: 日向 創                # 대사에 나오는 원어
+    target: 히나타 하지메           # 한국어 표기
+    speaker: ヒナタ ハジメ          # 화면의 화자 표기 (인명만)
+    short_forms: {日向: 히나타, 創: 하지메}   # 성 · 이름만 부를 때 (인명만)
+    speech: 말끝을 "~츄" 로 맺음    # 말투가 특이한 인물만
+    evidence: []                  # 근거 자료 이름. 없으면 [] 로 두고 note 에 이유를 적음
+    note: 직접 정함                # 설명. 모델에는 보내지 않음
+```
+
+고친 뒤에는 확인 도구로 살펴봅니다. 게임은 켜지 않아도 됩니다.
+
+```powershell
+python tools/check_glossary.py --profile sdr2               # 잘못 적은 항목, 서로 다른 표기, 길이 검사
+python tools/check_glossary.py --profile sdr2 --translate   # 저장된 대사 화면을 번역해 화자 · 용어 확인 (Ollama 필요)
+```
+
+- 잘못된 항목은 `2번째 항목 (超高校級, 4번째 줄): 빠진 항목: target` 처럼 위치와 이유를 모두 알려 줍니다
+- 자료에서 확인하지 못한 항목 ("미확인") 의 목록도 보여 줍니다. 이 항목부터 살펴보는 것이 좋습니다
+- 용어집이 너무 길면 몇 개를 줄여야 하는지 알려 줍니다. 지금의 두 배 정도까지는 괜찮습니다
+
+### GPU 메모리 비우기
+
+번역 창을 닫아도 모델은 GPU 메모리에 남습니다 (약 19GB). 비우려면 Ollama 주소를 지정하고 모델을 내립니다.
+
+```powershell
+$env:OLLAMA_HOST = "127.0.0.1:11501"
+ollama stop gemma4:26b
+```
+
+## 플레이 녹화와 재생 시험
+
+자동 번역의 판정 규칙을 조정할 때 쓰는 개발용 도구입니다.
+
+```powershell
+python tools/record.py --profile sdr2 --note "오토 모드"   # 번역하면서 녹화. 번역 창을 닫으면 끝남
+python tools/replay.py                                    # 저장된 녹화를 자동 번역 판정에 넣어 시험 (게임 · 모델 불필요)
+```
+
+- 결과는 `data/recordings/<날짜시각>/` 에 저장되고 저장소에는 올리지 않습니다
+- 30분에 약 14GB 를 씁니다. 디스크 여유가 5GB 아래로 내려가면 녹화만 멈추고 번역은 계속됩니다
+- 재생 시험은 녹화 폴더의 정답 파일 `answers.yaml` 과 비교합니다. 형식은 `tools/replay.py` 맨 위에 있습니다
 
 ## 응답 시간 측정
 
@@ -136,16 +217,30 @@ python -m pytest
 ## 폴더 구성
 
 ```
-screen_translator/        번역 프로그램 본체 (U1 부터 채워 나감)
+main.py                   번역 프로그램 실행
+screen_translator/        번역 프로그램 본체
+  app.py                  각 부분을 연결하고 시작 · 종료
+  capture/                게임 창 찾기, 화면 캡처, 끊기면 다시 시작
+  recognition/            대사 화면 판정, 새 대사 감지
+  pipeline/               캡처 → 대기 → 번역 → 표시의 흐름, 서버 복구
+  display/                번역 창
+  control/                단축키
   config/                 비밀 값 읽기 (환경 변수, config/secrets.yaml)
-  handlers/               화면 영역 자르기 · 회전 · 축소, 대사 화면 프롬프트, 응답 JSON 해석
-  translation/            OpenAI 호환 모델 클라이언트 (시간 제한, 오류 구분)
+  glossary/               용어집 읽기 · 검사, 화자 표기, 표기 불일치, 고유명사 후보
+  handlers/               화면 영역 자르기 · 회전 · 축소, 요청 글 구성, 응답 JSON 해석
+  translation/            OpenAI 호환 모델 클라이언트 (시간 제한, 오류 구분), 직전 대사 보관
 tools/
   benchmark.py            측정 도구 실행 (run, vram)
   bench/                  측정 설정 · 진행 · 통계 · 보고서 · VRAM 기록 · Ollama 정보
+  record.py, replay.py    플레이 녹화, 재생 시험
+  recording/              녹화 저장 · 읽기
+  check_glossary.py       용어집 확인
+config/settings.yaml      번역 프로그램 설정
+profiles/sdr2/            슈퍼 단간론파2 프로필과 용어집
 config/benchmark.yaml     측정 설정 (서버, 모델 후보, 영역, 축소)
 config/benchmark-openai.yaml  OpenAI 외부 모델 비교 측정 설정
 test/data/                측정용 슈퍼 단간론파2 스크린샷 목록 (manifest.yaml, 이미지는 저장소 제외)
+test/data_4k/             3840x2160 스크린샷 목록 (이미지는 저장소 제외)
 test/data_2x2/            슈퍼 단간론파 2x2 스크린샷 자리 (이미지는 저장소 제외)
 tests/                    pytest 시험
 requirements.md           처음 적은 아이디어 메모
@@ -162,4 +257,6 @@ aidlc-docs/               요구사항 · 설계 · 결정 기록 (아래 참고
 | [aidlc-docs/inception/requirements/requirements.md](aidlc-docs/inception/requirements/requirements.md) | 기능 요구 (FR) · 비기능 요구 (NFR) |
 | `aidlc-docs/inception/` | 사용자 스토리, 컴포넌트 설계, 개발 단계 (Unit) 나누기 |
 | `aidlc-docs/construction/latency-spike/` | U0 의 설계, 코드 요약, 측정 결과와 모델 결정 |
+| `aidlc-docs/construction/core-pipeline/` | U1 의 설계, 코드 요약, 실제 게임 확인 결과 |
+| `aidlc-docs/construction/translation-quality/` | U2 의 설계, 코드 요약, 번역 확인 결과 |
 | [aidlc-docs/audit.md](aidlc-docs/audit.md) | 단계별 요청 · 승인 기록 |

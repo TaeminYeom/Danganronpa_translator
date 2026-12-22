@@ -169,3 +169,10 @@ def test_hotkey_names():
     for bad in ("", "F99", "Win+F9", "Ctrl+"):
         with pytest.raises(ValueError):
             parse_hotkey(bad)
+
+
+def test_context_lines_are_limited(make):
+    assert make(settings="context:\n  lines: 20\n").load("game")[0].context.lines == 20
+    with pytest.raises(ConfigError) as caught:
+        make(settings="context:\n  lines: 21\n").load("game")
+    assert items(caught.value) == ["context.lines"] and "20 이하" in str(caught.value)
