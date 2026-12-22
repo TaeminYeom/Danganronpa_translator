@@ -152,3 +152,33 @@ images:
     speaker: "???"
     source: "『私立　希望ヶ峰学園』…"
     note: "소설형, 강조 용어 (노란색)"
+  - file: 20261222232803_1.jpg
+    game: sdr2
+    screen_type: menu
+    screen: 수첩 첫 화면
+    use_in_benchmark: false
+    note: "지도 항목 선택"
+  - file: 20261222232825_1.jpg
+    game: sdr2
+    screen_type: menu
+    screen: 통신부
+    use_in_benchmark: false
+    note: "인물 정보 화면"
+  - file: 20261222232832_1.jpg
+    game: sdr2
+    screen_type: menu
+    screen: 교칙
+    use_in_benchmark: false
+    note: "교칙 첫 페이지"
+  - file: 20261222232849_1.jpg
+    game: sdr2
+    screen_type: menu
+    screen: 지도
+    use_in_benchmark: false
+    note: "첫 번째 섬 지도에서 공항 선택"
+  - file: 20261222232932_1.jpg
+    game: sdr2
+    screen_type: item
+    screen: 선물
+    use_in_benchmark: false
+    note: "선물 미획득 상태, 이름과 설명이 물음표로 표시됨"

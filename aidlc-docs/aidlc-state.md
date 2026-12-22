@@ -68,7 +68,7 @@
 | U1 | core-pipeline | 완료 | **보류** (Code Generation Part 2, Step 1 ~ 12 · 17 완료, Step 13 ~ 16 은 녹화 뒤) |
 | U2 | translation-quality | 완료 | 완료 (2026-12-22T07:55:03Z) |
 | U3 | control-storage | 완료 | **게임 확인 남음** (Code Generation Step 1 ~ 13 완료, Step 12 마지막 항목 · Step 14 는 게임 필요) |
-| U4 | menu-item-screens | 완료 | **게임 확인 남음** (Code Generation Step 1 ~ 7 완료, Step 8 은 게임 화면 필요) |
+| U4 | menu-item-screens | 완료 | **추가 화면 검증 남음** (수첩 첫 화면 · 교칙 · 지도 · 선물 등록. 메뉴 선택 변경 시 갱신과 메인 메뉴 · 교칙의 움직이는 배경에서 정상 동작 확인. 획득 선물 상세 · 언령 · 저장 등은 추가 확인 필요) |
 | U5 | overlay | 완료 | **진행 중** (Functional Design) |
 | U6 | class-trial | 필요 | 대기 |
 
