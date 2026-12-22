@@ -136,7 +136,7 @@ def replay(reader: RecordingReader, spec: DialogueScreenSpec) -> tuple[list[Auto
     돌려주는 값: 자동 요청, 화면마다 판정에 걸린 시간 (초).
     """
     slots = JobSlots()
-    stage = CaptureStage(_NoSource(), slots, auto=spec)
+    stage = CaptureStage(_NoSource(), slots, spec=spec, auto=True)
     requests: list[AutoRequest] = []
     spent: list[float] = []
     for frame in reader.frames():

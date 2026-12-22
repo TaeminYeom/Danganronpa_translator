@@ -101,6 +101,15 @@ class ChangeDetector:
         self._requested(self._last)
         return ChangeState.STABLE
 
+    def judge_once(self, evidence: ScreenEvidence, captured_at: float, *, is_dialogue: bool) -> None:
+        """화면을 계속 보지 않을 때 (자동 번역 꺼짐) 1장만으로 판정한다.
+
+        이어지는 화면을 볼 수 없으므로 대사 화면이면 다 나타난 것으로 본다 (BR-U3-32).
+        """
+        self.update(evidence, captured_at, is_dialogue=False)
+        if is_dialogue and self._current is not None and not self._current.complete:
+            self._complete(evidence, captured_at)
+
     # ---------------------------------------------------------- 번역 쪽 소식
 
     def mark_handled(self) -> Dialogue | None:

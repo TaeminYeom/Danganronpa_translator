@@ -86,9 +86,20 @@ class DialogueList(QWidget):
         self.setObjectName("dialogue-list")
         self._options = options
         self._lines: list[DisplayLine] = []
-        self.items = [DialogueItem(n, self) for n in range(options.lines)]
-        for item in self.items:
+        self.items: list[DialogueItem] = []
+        self.set_options(options)
+
+    def set_options(self, options: DisplayOptions) -> None:
+        """줄 수 · 글자 크기 · 원문 보기를 바꾼다. 다시 그리는 것은 set_lines 가 한다."""
+        self._options = options
+        while len(self.items) > options.lines:
+            item = self.items.pop()
             item.hide()
+            item.deleteLater()
+        while len(self.items) < options.lines:
+            item = DialogueItem(len(self.items), self)
+            item.hide()
+            self.items.append(item)
 
     def set_lines(self, lines: list[DisplayLine]) -> None:
         self._lines = list(lines)
@@ -152,13 +163,15 @@ class TranslationWindow(QWidget):
         self.status = _label("status-text", self)
         self.external = _label("external-server-text", self)
         self.external.setWordWrap(False)
-        self.external.setVisible(bool(board.external_text))
-        self.external.setText(board.external_text)
         _style(self.external, 16, COLOR_SPEAKER, True)
+        self.auto = _label("auto-text", self)
+        self.auto.setWordWrap(False)
+        self._shown: DisplayOptions | None = None
 
         bar = QHBoxLayout()
         bar.addWidget(self.status, 1)
         bar.addWidget(self.external)
+        bar.addWidget(self.auto)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 16, 24, 12)
         layout.setSpacing(12)
@@ -184,11 +197,43 @@ class TranslationWindow(QWidget):
         if messages:
             self.refresh()
 
+    def _show_options(self) -> None:
+        """바뀐 표시 옵션을 적용한다. 창의 위치와 게임의 포커스는 그대로다 (BR-U1-58)."""
+        old, new = self._shown, self._board.options
+        if new == old:
+            return
+        self._shown = new
+        self.dialogues.set_options(new)
+        self.external.setText(self._board.external_text)
+        self.external.setVisible(bool(self._board.external_text))
+        self.auto.setText(self._board.auto_text)
+        _style(self.auto, 16, COLOR_LATEST if new.auto_enabled else COLOR_OLD)
+        if old is not None and new.always_on_top != old.always_on_top:
+            visible, area = self.isVisible(), self.geometry()
+            self.setWindowFlag(Qt.WindowType.WindowStaysOnTopHint, new.always_on_top)  # 이 호출이 창을 숨긴다
+            self.setGeometry(area)
+            if visible:
+                self.show()  # WA_ShowWithoutActivating 이라 포커스를 가져가지 않는다
+
     def refresh(self) -> None:
+        self._show_options()
+        self._show_status()
         self.dialogues.set_lines(self._board.lines)
+
+    def _show_status(self) -> None:
         status = self._board.status
-        self.status.setText(status.text)
         _style(self.status, 16, COLOR_ERROR if status.is_error else COLOR_OLD)
+        text = status.text
+        if status.short:
+            # 좁은 창에서 안내가 여러 줄로 접혀 대사 자리를 빼앗지 않게 한다
+            others = sum(label.sizeHint().width() + 12 for label in (self.external, self.auto) if label.text())
+            if self.status.fontMetrics().horizontalAdvance(text) > self.width() - 48 - others:
+                text = status.short
+        self.status.setText(text)
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._show_status()
 
     # ------------------------------------------------------------ 위치 · 종료
 

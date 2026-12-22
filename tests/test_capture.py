@@ -213,3 +213,16 @@ def test_monitor_target_opens_without_window():
     rig = Rig(monitor=2)
     rig.supervisor.start()
     assert rig.capturer.opened == [{"monitor": 2}]
+
+
+def test_retarget_restarts_with_the_new_window_and_size():
+    rig = Rig()
+    rig.supervisor.start()
+    rig.run(1, frames=True)
+    rig.supervisor.retarget(
+        find=lambda: WindowInfo(9, False, None), monitor=None, base_size=(1920, 1080), interval_s=0.2
+    )
+    assert rig.supervisor.latest() is None
+    assert rig.capturer.configured == {"base_size": (1920, 1080), "interval_s": 0.2}
+    rig.run(0.1)
+    assert [o["hwnd"] for o in rig.capturer.opened] == [1, 9] and rig.events[-1] == "opened"

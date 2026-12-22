@@ -1,8 +1,9 @@
-# 공통 설정. 빠진 항목은 기본값을 쓰고, 바꾼 값은 다시 실행하면 적용됨
+# 공통 설정. 빠진 항목은 기본값을 씀. 저장하면 실행 중인 앱에도 바로 적용됨 (약 2초 안)
+# 잘못된 값이 있으면 이 파일의 변경을 모두 적용하지 않고, 번역 창에 어느 항목인지 알림
 # 게임별 값 (캡처 대상, 영역, 지시문) 은 profiles/<이름>/profile.yaml
 
 server:
-  base_url: http://127.0.0.1:11501/v1   # 로컬 Ollama. 외부 주소로 바꾸면 화면 이미지와 대사가 외부로 전송됨
+  base_url: http://127.0.0.1:11501/v1   # 로컬 Ollama. 외부 주소로 바꾸면 화면 이미지, 대사, 용어집이 외부로 전송됨
   model: gemma4:26b
   api_key_env: null           # 외부 서버일 때 API 키가 든 환경 변수 이름. 키 값을 여기에 적지 말 것
   timeout_s: 10               # 번역 요청 제한 시간 (초)
@@ -18,20 +19,25 @@ capture:
   interval_s: 0.1             # 화면을 확인하는 간격
 
 auto:
-  enabled: false              # 자동 번역. 판정 규칙을 녹화로 조정하기 전이라 꺼 둠
+  enabled: false              # 시작할 때의 자동 번역. 판정 규칙을 녹화로 조정하기 전이라 꺼 둠
 
-hotkeys:
-  translate_now: F9           # 지금 화면을 번역. 예: Ctrl+Shift+T. 게임이 쓰는 키는 피할 것
+hotkeys:                      # 예: Ctrl+Shift+T. 게임이 쓰는 키는 피할 것
+  toggle_auto: F8             # 자동 번역 켜기 · 끄기
+  translate_now: F9           # 지금 화면을 새로 번역
+  improve: Shift+F9           # 가장 최근 번역을 고쳐서 다시 번역. 두 번째부터는 다른 표현으로
+  toggle_source: F10          # 일본어 원문 보기 · 숨기기
 
 display:
   lines: 5
   font_size: 32
   always_on_top: true
-  show_source: false          # 일본어 원문도 함께 표시
+  show_source: false          # 시작할 때 일본어 원문도 함께 표시
 
-# 아래는 아직 동작하지 않음 (다음 단계에서 사용)
 context:
   lines: 3                   # 요청에 함께 보낼 직전 대사 수 (0 ~ 20, 0 = 보내지 않음)
+
+# 재번역 루프: 번역할 때마다 틀린 곳이 없는지 확인하고, 있으면 다시 번역함
+# 켜면 번역 하나에 0.5 ~ 1.5초가 더 걸려 3초를 넘을 수 있음. 마음에 들지 않는 번역만 고치려면 끄고 Shift+F9 를 쓸 것
 review:
   enabled: false
-  max_retries: 1
+  max_retries: 1              # 다시 번역하는 최대 횟수

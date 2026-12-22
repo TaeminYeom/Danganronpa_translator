@@ -68,7 +68,10 @@ def parse_hotkey(text: str) -> Hotkey:
 
 @dataclass(frozen=True)
 class HotkeySettings:
+    toggle_auto: Hotkey = parse_hotkey("F8")
     translate_now: Hotkey = parse_hotkey("F9")
+    improve: Hotkey = parse_hotkey("Shift+F9")
+    toggle_source: Hotkey = parse_hotkey("F10")
 
 
 @dataclass(frozen=True)
@@ -81,14 +84,14 @@ class DisplaySettings:
 
 @dataclass(frozen=True)
 class ContextSettings:
-    """읽기 · 검증만. 동작은 U2 · U3."""
+    """요청에 함께 보낼 직전 대사 수."""
 
     lines: int = 3
 
 
 @dataclass(frozen=True)
 class ReviewSettings:
-    """읽기 · 검증만. 동작은 U3."""
+    """재번역 루프 (BR-U3-60 ~ 69). max_retries: 다시 번역하는 최대 횟수."""
 
     enabled: bool = False
     max_retries: int = 1
@@ -135,6 +138,13 @@ class DialogueScreenSpec:
     same_text_max_diff: float = 0.0008
     new_dialogue_min_lost: float = 0.5
     stable_s: float = 0.5
+    # 화자 이름의 자리 (BR-U3-12). 둘 다 있어야 저장된 번역을 다시 쓴다
+    speaker_box: MarkerSpec | None = None  # 대사창형: 왼쪽 이름 띠. 선명한 픽셀의 비율로 형태를 구분
+    speaker_line: RegionSpec | None = None  # 소설형: 대사 위의 이름 줄
+
+    @property
+    def can_compare_speaker(self) -> bool:
+        return self.speaker_box is not None and self.speaker_line is not None
 
 
 @dataclass(frozen=True)

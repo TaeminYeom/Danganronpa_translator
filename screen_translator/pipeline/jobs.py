@@ -6,12 +6,16 @@ from dataclasses import dataclass
 from enum import Enum
 
 from screen_translator.capture.source import Frame
+from screen_translator.glossary.candidates import Candidate
+from screen_translator.glossary.glossary import Mismatch
 from screen_translator.handlers.parsing import TranslationResult
+from screen_translator.pipeline.last_dialogue import LastDialogue
 
 
 class Trigger(Enum):
     AUTO = "자동"
     MANUAL = "수동"
+    IMPROVE = "수동 재번역"  # 최근 대사의 번역을 고쳐서 다시 번역 (BR-U3-100 ~ 109)
 
 
 class OutcomeKind(Enum):
@@ -42,6 +46,8 @@ class TranslationJob:
     dialogue_id: int | None = None
     partial: bool = False  # 대사가 나타나는 중에 수동으로 번역함
     screen_type: str = "dialogue"
+    on_dialogue: bool = True  # 대사 화면으로 판정됨. 아니면 문맥 · 캐시 · 후보에 넣지 않는다 (BR-U3-32)
+    target: LastDialogue | None = None  # IMPROVE 의 대상. 단축키를 누른 순간의 것
 
 
 @dataclass(frozen=True, eq=False)
@@ -49,8 +55,17 @@ class TranslationOutcome:
     job: TranslationJob
     kind: OutcomeKind
     elapsed_s: float
-    result: TranslationResult | None = None
+    result: TranslationResult | None = None  # 화자 표기를 바꾼, 화면에 보일 결과
     error_kind: ErrorKind | None = None
     error_detail: str = ""  # TIMEOUT = 제한 시간 (초), HTTP = 상태 코드
     retried: bool = False
     waited_recovery: bool = False  # 서버 복구를 기다림 → 응답 시간 확인에서 뺌
+    line_id: int | None = None  # 번역 창의 줄 번호. IMPROVE 면 바꿀 줄 (PU3-A2)
+    from_cache: bool = False
+    text_dropped: bool = False  # 서버가 요청 글을 버려 용어집이 적용되지 않음 (BR-U3-33)
+    unchanged: bool = False  # 수동 재번역의 결과가 이전 번역과 같음
+    server_failed: bool = False  # 결과는 있지만 평가 · 재번역 중에 서버 오류가 남 (PU3-R6)
+    retry_count: int = 0
+    reasons: tuple[str, ...] = ()
+    mismatches: tuple[Mismatch, ...] = ()
+    candidates: tuple[Candidate, ...] = ()

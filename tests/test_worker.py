@@ -9,21 +9,19 @@ import pytest
 
 from screen_translator.capture.source import Frame
 from screen_translator.display.messages import DisplayQueue, StatusKind, StatusUpdate
-from screen_translator.handlers.dialogue import DialogueHandler
-from screen_translator.handlers.image_ops import FULL_REGION
-from screen_translator.handlers.registry import HandlerRegistry
 from screen_translator.pipeline.jobs import ErrorKind, OutcomeKind, TranslationJob, TranslationOutcome, Trigger
+from screen_translator.pipeline.last_dialogue import LastDialogueHolder
 from screen_translator.pipeline.server_gate import Action, ServerGate
 from screen_translator.pipeline.slots import JobSlots
+from screen_translator.pipeline.translate_job import JobResult
 from screen_translator.pipeline.worker import TranslationWorker
 from screen_translator.translation.model_client import (
-    GenerationOptions,
     ModelGenerationError,
     ModelHTTPError,
     ModelTimeout,
     ModelUnavailable,
 )
-from tests.fakes import FakeClock, FakeModelClient, ok_response
+from tests.fakes import FakeClock, FakeKeeper, FakeModelClient, ok_response, small_config
 
 SIZE = (32, 18)
 EMPTY = ok_response('{"speaker_source": "", "speaker_translation": "", "source": "", "translation": ""}')
@@ -41,12 +39,13 @@ class Rig:
             self.gate.prepared()
         self.reachable = True
         self.failed: list[int] = []
-        registry = HandlerRegistry()
-        registry.register(DialogueHandler(FULL_REGION, instruction="Translate."))
+        self.keeper, self.last = FakeKeeper(), LastDialogueHolder()
+        self.endpoints: list = []
+        self.config = small_config(SIZE, local=local)
         self.worker = TranslationWorker(
-            slots=self.slots, registry=registry, client=self.client, options=GenerationOptions(), gate=self.gate,
-            display=self.display, can_connect=lambda: self.reachable, on_failed=self.failed.append,
-            base_size=SIZE, timeout_s=10, prepare_timeout_s=300, clock=self.clock,
+            config=self.config, slots=self.slots, client=self.client, gate=self.gate, keeper=self.keeper,
+            display=self.display, last=self.last, can_connect=lambda url: self.reachable,
+            on_failed=self.failed.append, use_endpoint=self.endpoints.append, clock=self.clock,
         )  # fmt: skip
         self.count = 0
 
@@ -198,5 +197,6 @@ def test_nothing_is_shown_after_close():
     rig = Rig(lambda: None)
     job = rig.put()
     rig.slots.close()
-    rig.worker._finish(TranslationOutcome(job, OutcomeKind.FAILED, 0.0, error_kind=ErrorKind.UNAVAILABLE))
-    assert rig.display.drain() == [] and rig.failed == []
+    outcome = TranslationOutcome(job, OutcomeKind.FAILED, 0.0, error_kind=ErrorKind.UNAVAILABLE)
+    rig.worker._finish(JobResult(outcome), rig.worker._setup)
+    assert rig.display.drain() == [] and rig.failed == [] and rig.keeper.saved == []

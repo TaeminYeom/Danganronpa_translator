@@ -44,6 +44,13 @@ class ContextMemory:
             return
         self._entries.append(entry)
 
+    def update(self, entry: ContextEntry) -> bool:
+        """이미 있는 대사의 번역만 바꾼다 (수동 재번역). 없으면 넣지 않는다."""
+        index = None if entry.dialogue_id is None else self._find(entry.dialogue_id)
+        if index is not None:
+            self._entries[index] = entry
+        return index is not None
+
     @staticmethod
     def _continues(before: str, after: str) -> bool:
         """같은 대사이거나, 나타나는 중에 번역한 앞부분인가. 기호뿐인 글은 앞부분으로 보지 않는다."""

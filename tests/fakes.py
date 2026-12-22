@@ -5,9 +5,13 @@ from __future__ import annotations
 import json
 import socket
 import threading
+from dataclasses import replace
 from typing import Callable, Sequence
 
 from screen_translator.capture.source import LatestFrame
+from screen_translator.config.models import CaptureTarget, Profile, ServerSettings, Settings
+from screen_translator.config.runtime import RuntimeConfig
+from screen_translator.handlers.image_ops import FULL_REGION, Region
 from screen_translator.translation.model_client import ChatMessage, GenerationOptions, ModelResponse
 from tools.bench.ollama_info import LoadedModel, ServerUnreachable
 
@@ -25,6 +29,44 @@ def ok_response(text: str = GOOD_TEXT, elapsed_s: float = 1.0) -> ModelResponse:
         output_tokens=73,
         finish_reason="stop",
     )
+
+
+def small_config(
+    size: tuple[int, int], *, local: bool = True, region: Region = FULL_REGION, scale: float = 1.0, **changes
+) -> RuntimeConfig:
+    """작은 화면 전체를 번역하는 설정. 이름 위치가 없어 캐시를 쓰지 않는다. changes 는 RuntimeConfig 의 항목."""
+    from tests.screens import SPEC
+
+    screen = replace(SPEC, speaker_box=None, speaker_line=None)
+    profile = Profile("시험", CaptureTarget("monitor", monitor=1, base_size=size), region, "Translate.", screen, scale)
+    server = ServerSettings() if local else ServerSettings(base_url="https://example.invalid/v1")
+    return replace(RuntimeConfig("game", Settings(server=server), profile), **changes)
+
+
+class FakeKeeper:
+    """저장한 것을 메모리에 모으는 RecordKeeper. found 는 캐시 조회 결과."""
+
+    def __init__(self) -> None:
+        self.store = self
+        self.saved: list = []
+        self.refreshed: list = []
+        self.found: list = []
+        self.ok = True
+        self.closed = False
+
+    def find(self, profile, shape):
+        return list(self.found)
+
+    def save(self, request, glossary) -> bool:
+        self.saved.append(request)
+        return self.ok
+
+    def refresh_candidates(self, profile, glossary) -> bool:
+        self.refreshed.append(glossary)
+        return True
+
+    def close(self) -> None:
+        self.closed = True
 
 
 class FakeModelClient:
@@ -182,6 +224,9 @@ class FakeCapturer:
 
     def close(self) -> None:
         self.closes += 1
+
+    def configure(self, **values) -> None:
+        self.configured = values
 
 
 class FakeFrameSource:

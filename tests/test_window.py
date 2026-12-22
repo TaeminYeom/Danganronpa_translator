@@ -133,3 +133,65 @@ def test_bad_message_does_not_stop_the_rest(make, caplog):
     messages.show_outcome(ok("다음", 1))
     window.poll()
     assert [i.translation.text() for i in visible(window)] == ["다음"] and "표시 중 오류" in caplog.text
+
+
+# ------------------------------------------------------------ U3
+
+
+def test_source_toggle_applies_to_every_line(make):
+    window, messages = make()
+    for n in range(3):
+        messages.show_outcome(ok(f"대사 {n}", n))
+    messages.toggle_source()
+    window.poll()
+    assert all(i.source.isVisible() for i in visible(window)) and len(visible(window)) == 3
+    messages.toggle_source()
+    window.poll()
+    assert not any(i.source.isVisible() for i in visible(window))
+
+
+def test_auto_label_is_always_shown(make):
+    window, messages = make()
+    label = window.findChild(QLabel, "auto-text")
+    assert label.isVisible() and label.text() == "자동 번역 꺼짐"
+    messages.update_options(auto_enabled=True)
+    messages.show_status(StatusKind.SEARCHING_WINDOW)
+    window.poll()
+    assert label.text() == "자동 번역 켜짐" and window.status.text() == "게임 창을 찾는 중"
+
+
+def test_line_count_and_font_size_change_at_once(make):
+    window, messages = make(height=900)
+    for n in range(5):
+        messages.show_outcome(ok(f"대사 {n}", n))
+    messages.update_options(lines=2, font_size=20)
+    window.poll()
+    assert [i.translation.text() for i in visible(window)] == ["대사 3", "대사 4"]
+    assert visible(window)[-1].translation.font().pixelSize() == 20
+    messages.update_options(lines=6)
+    for n in range(5, 9):
+        messages.show_outcome(ok(f"대사 {n}", n))
+    window.poll()
+    assert [i.translation.text()[-1] for i in visible(window)] == list("345678")
+
+
+def test_external_label_and_always_on_top_change_without_moving(make):
+    window, messages = make()
+    window.place(WindowState(50, 60, 500, 300))
+    messages.update_options(external_server=True, always_on_top=False)
+    window.poll()
+    assert window.findChild(QLabel, "external-server-text").isVisible()
+    assert not window.windowFlags() & Qt.WindowType.WindowStaysOnTopHint
+    assert window.isVisible() and window.current_state() == WindowState(50, 60, 500, 300)
+    assert window.testAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+    messages.update_options(external_server=False)
+    window.poll()
+    assert not window.findChild(QLabel, "external-server-text").isVisible()
+
+
+def test_ready_text_is_short_in_a_narrow_window(make):
+    window, _ = make(width=1200)
+    assert "Shift+F9" in window.status.text()
+    window.resize(400, 300)
+    QApplication.processEvents()
+    assert window.status.text() == "준비됨"

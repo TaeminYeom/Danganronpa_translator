@@ -21,6 +21,10 @@ from screen_translator.single_instance import SingleInstance  # noqa: E402
 from tests.fakes import StallingServer  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
+HOTKEYS = (  # 실제로 등록되므로 아무도 쓰지 않을 키로 한다
+    "hotkeys:\n  translate_now: Ctrl+Alt+Shift+F22\n  improve: Ctrl+Alt+Shift+F21\n"
+    "  toggle_auto: Ctrl+Alt+Shift+F20\n  toggle_source: Ctrl+Alt+Shift+F19\n"
+)
 TEST_INSTANCE = "Local\\screen_translator_test_app"
 
 
@@ -77,7 +81,7 @@ def test_runs_without_game_and_closes_fast_while_model_is_loading(root, capsys):
     qt = QApplication.instance() or QApplication([])
     seen: dict = {}
     with StallingServer("silent") as server:
-        settings(root, f"server:\n  base_url: {server.base_url}\nhotkeys:\n  translate_now: Ctrl+Alt+Shift+F22\n")
+        settings(root, f"server:\n  base_url: {server.base_url}\n{HOTKEYS}")
 
         def close() -> None:
             window = next(w for w in qt.topLevelWidgets() if w.objectName() == "translation-window" and w.isVisible())

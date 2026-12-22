@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from screen_translator.capture.source import Frame
 from screen_translator.display.board import FAILED_TEXT, DisplayBoard, DisplayOptions
-from screen_translator.display.messages import DisplayQueue, StatusKind, StatusUpdate
+from screen_translator.display.messages import DisplayQueue, OptionsUpdate, StatusKind, StatusUpdate, ToggleSource
 from screen_translator.handlers.parsing import TranslationResult
 from screen_translator.pipeline.jobs import ErrorKind, OutcomeKind, TranslationJob, TranslationOutcome, Trigger
 
@@ -90,7 +92,8 @@ def test_punctuation_only_sources_are_compared_as_is():
 
 def test_status_priority():
     made = board()
-    assert "준비됨" in made.status.text and "F9" in made.status.text and "꺼짐" in made.status.text
+    assert "준비됨" in made.status.text and "Shift+F9: 고쳐서" in made.status.text
+    assert made.auto_text == "자동 번역 꺼짐" and board(auto_enabled=True).auto_text == "자동 번역 켜짐"
     steps = [
         (StatusUpdate(StatusKind.HOTKEY_ERROR, detail="F9"), "단축키 F9 를 등록할 수 없음"),
         (outcome(OutcomeKind.EMPTY, trigger=Trigger.MANUAL), "대사 없음"),
@@ -144,3 +147,62 @@ def test_queue_drains_in_order():
     messages.show_outcome(ok("a", 1))
     assert [type(m).__name__ for m in messages.drain()] == ["StatusUpdate", "TranslationOutcome"]
     assert messages.drain() == []
+
+
+# ------------------------------------------------------------ U3
+
+
+def improved(text, line_id, **values):
+    return replace(ok(text), job=replace(ok(text).job, trigger=Trigger.IMPROVE), line_id=line_id, **values)
+
+
+def test_new_status_priority():
+    """U3 frontend-components.md 3장의 순서."""
+    made = board(replace(improved("a", 1), unchanged=True))
+    assert made.status.text.startswith("고칠 곳을 찾지 못함") and not made.status.is_error
+    steps = [
+        (StatusUpdate(StatusKind.STORAGE_ERROR), "번역 기록을 저장할 수 없음"),
+        (StatusUpdate(StatusKind.CONFIG_ERROR, detail="settings.yaml 의 display.lines"),
+         "설정 오류, 이전 값 사용 중: settings.yaml 의 display.lines"),
+        (failed(ErrorKind.FORMAT, 1), "번역 실패"),
+        (replace(failed(ErrorKind.FORMAT, 1), text_dropped=True), "용어집이 적용되지 않음"),
+        (failed(ErrorKind.TIMEOUT, 1, "10"), "모델 응답이 10초"),
+    ]  # fmt: skip
+    for message, expected in steps:
+        made.apply(message)
+        assert made.status.text.startswith(expected) and made.status.is_error
+    made.apply(replace(ok("a", 1), from_cache=True))
+    assert made.status.text.startswith("용어집이 적용되지 않음")  # 캐시는 서버 상태를 알려 주지 않음
+    made.apply(ok("a", 1))
+    assert made.status.text.startswith("설정 오류")
+    made.apply(StatusUpdate(StatusKind.CONFIG_ERROR, False))
+    made.apply(StatusUpdate(StatusKind.STORAGE_ERROR, False))
+    assert made.status.text.startswith("준비됨")
+
+
+def test_nothing_to_fix_clears_when_next_work_starts():
+    made = board(improved("a", 1, unchanged=True), StatusUpdate(StatusKind.TRANSLATING))
+    assert made.status.text == "번역 중"
+    made.apply(ok("b", 2))
+    assert "준비됨" in made.status.text
+
+
+def test_improvement_replaces_only_its_own_line():
+    made = board(replace(ok("하나", 1), line_id=1), replace(ok("둘", 2), line_id=2), improved("하나!", 1))
+    assert texts(made) == ["하나!", "둘"] and made.lines[0].dialogue_id == 1
+    for message in (improved("없음", 9), improved("x", 2, unchanged=True)):
+        made.apply(message)
+    assert texts(made) == ["하나!", "둘"]
+    made.apply(replace(improved("", 2), kind=OutcomeKind.FAILED, result=None, error_kind=ErrorKind.TIMEOUT))
+    assert texts(made) == ["하나!", "둘"] and made.status.is_error
+
+
+def test_options_and_source_toggle():
+    made = board(*(ok(str(n), n) for n in range(5)))
+    made.apply(OptionsUpdate({"lines": 2, "auto_enabled": True}))
+    assert texts(made) == ["3", "4"] and made.auto_text == "자동 번역 켜짐"
+    made.apply(OptionsUpdate({"lines": 4}))
+    assert texts(made) == ["3", "4"]  # 지워진 줄은 되살리지 않음
+    for expected in (True, False):
+        made.apply(ToggleSource())
+        assert made.options.show_source is expected

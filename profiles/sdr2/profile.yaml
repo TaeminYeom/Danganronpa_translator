@@ -26,7 +26,7 @@ instruction: |
   If the dialogue is only dots such as "……", copy the dots as both source and translation.
   Keep honorifics after names: クン/くん = 군, さん = 씨, ちゃん = 쨩, 様 = 님, 先輩 = 선배.
 
-# 용어집 (이 파일과 같은 폴더). 앱에는 U3 에서 적용됨. 고친 뒤 확인: tools/check_glossary.py --profile sdr2
+# 용어집 (이 파일과 같은 폴더). 저장하면 앱에 바로 적용됨. 확인: tools/check_glossary.py --profile sdr2
 glossary_path: glossary.yaml
 
 # 대사 화면 판정. 시작값이며 플레이 녹화로 조정함 (U1 business-rules.md 2-4)
@@ -41,4 +41,9 @@ dialogue_screen:
   min_text_ratio: 0.001       # 글자가 있다고 보는 최소 비율
   same_text_max_diff: 0.0008  # 같은 글자로 보는 최대 차이
   new_dialogue_min_lost: 0.5  # 앞 글자가 이만큼 사라지면 새 대사
+  # 화자 이름의 자리. 저장된 번역을 다시 쓸 때, 같은 대사를 다른 인물이 말한 것인지 구분함
+  speaker_box:                # 대사창형: 왼쪽의 세로 이름 띠. 띠의 색으로 대사창형인지 알아냄
+    area: {x: 0.0, y: 0.360, width: 0.052, height: 0.500}
+    min_vivid_ratio: 0.30
+  speaker_line: {x: 0.015, y: 0.680, width: 0.450, height: 0.055}   # 소설형: 대사 위의 이름 줄
   stable_s: 0.5               # 오토 모드에서 글자가 이 시간 동안 그대로면 다 나타난 것

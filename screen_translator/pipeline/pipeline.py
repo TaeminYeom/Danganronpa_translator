@@ -1,4 +1,4 @@
-"""S1 TranslationPipeline: 캡처 · 번역 스레드의 시작과 정지 (PU1-R7)."""
+"""S1 TranslationPipeline: 캡처 · 번역 · 설정 감시 스레드의 시작과 정지 (PU1-R7, PU3-R7)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import threading
 import time
 from typing import Callable
 
+from screen_translator.config.reload import ConfigReloader
 from screen_translator.pipeline.capture_stage import CaptureStage
 from screen_translator.pipeline.slots import JobSlots
 from screen_translator.pipeline.worker import TranslationWorker
@@ -21,6 +22,7 @@ class TranslationPipeline:
         worker: TranslationWorker,
         slots: JobSlots,
         *,
+        reloader: ConfigReloader | None = None,
         wake_capture: Callable[[], None],
         close_client: Callable[[], None],
     ) -> None:
@@ -33,6 +35,10 @@ class TranslationPipeline:
             threading.Thread(target=stage.run, args=(self._stop,), name="capture", daemon=True),
             threading.Thread(target=worker.run, args=(self._stop,), name="translate", daemon=True),
         ]
+        if reloader is not None:
+            self._threads.append(
+                threading.Thread(target=reloader.run, args=(self._stop,), name="reload", daemon=True)
+            )
 
     def start(self) -> None:
         for thread in self._threads:

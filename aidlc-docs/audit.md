@@ -2118,3 +2118,32 @@ Win+D였는데 네가 말한대로 다른 창 뒤로 가려졌나보다."
 
 ---
 
+
+## Code Generation (control-storage) - 계획 승인, Part 2 시작
+**Timestamp**: 2026-12-22T08:23:36Z
+**User Input**: (hook 기록 2026-12-22T08:23:36Z)
+**AI Response**: "계획 승인받음. 앞선 변경을 커밋하고 Step 1 ~ 13 진행. 게임을 켜야 하는 확인 (Step 12 의 마지막 항목, Step 14) 은 사용자 요청으로 건너뜀"
+**Context**: CONSTRUCTION - Code Generation (control-storage), Part 2
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:58:40Z
+**User Input**: "세션이 언제 끊길지 모르는 상황이고 난 너를 최대한 사용하고 싶거든?
+게임 실행이 필요없는 범위에서 계속계속 진행해볼래?
+
+어차피 진행 기록은 문서로 남으니까 다른 세션도 이어서 할 수 있겠지?
+결정이 필요한건 일단 네 권장값대로 해. 어차피 ai-dlc대로면 문서에 남으니까.
+
+네가 보기에 적절할때 중간 저장으로 커밋도 하고"
+**Context**: CONSTRUCTION - Code Generation (control-storage) · UserPromptSubmit hook
+
+---
+
+
+## 자율 진행 위임 (Autonomous Mode)
+**Timestamp**: 2026-12-22T08:58:40Z
+**User Input**: (hook 기록 2026-12-22T08:58:40Z)
+**AI Response**: "게임 실행이 필요 없는 범위를 계속 진행. 질문 · 승인 관문은 권장값으로 정하고 문서에 '위임 승인' 으로 남김. 단위가 끝날 때마다 main 에 커밋 (푸시 안 함). 게임이 필요한 확인은 [ ] 로 남기고 모아서 알림"
+**Context**: CONSTRUCTION - Code Generation (control-storage), Part 2 Step 12
+
+---

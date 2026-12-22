@@ -54,7 +54,12 @@
 - **Lifecycle Phase**: CONSTRUCTION
 - **Current Stage**: CONSTRUCTION - Code Generation (control-storage)
 - **Next Stage**: Functional Design (menu-item-screens)
-- **Status**: U0 latency-spike 완료 (Code Generation 승인 2026-12-21T15:33:16Z, 결정 gemma4:26b + dialogue_stacked + 0.5, OpenAI 외부 모델 비교 추가 · 결정 유지). U1 core-pipeline Functional Design 승인 (2026-12-22T01:06:24Z), NFR Requirements 승인 (2026-12-22T02:05:21Z), NFR Design 승인 (2026-12-22T02:14:18Z), Code Generation 계획 승인 (2026-12-22T02:17:41Z), Part 2 Step 1 ~ 12 · 17 완료 (실제 게임에서 수동 번역 확인, 자동 인식은 시작값), Step 13 ~ 16 (사용자 녹화 → 자동 번역 조정) 은 사용자 결정으로 보류 (2026-12-22T05:17:20Z), 끝나면 Code Generation 완료 승인. U2 translation-quality Functional Design 승인 (2026-12-22T06:37:57Z), 용어집 초안 작성됨, NFR Requirements 승인 (2026-12-22T06:47:59Z), NFR Design 승인 (2026-12-22T06:57:16Z), Code Generation 계획 승인 (2026-12-22T06:58:45Z), Part 2 Step 1 ~ 8 완료, Code Generation 승인 (2026-12-22T07:55:03Z). U3 control-storage Functional Design 승인 (2026-12-22T08:08:12Z, 수동 재번역 추가), NFR Requirements 승인 (2026-12-22T08:16:20Z), NFR Design 승인 (2026-12-22T08:22:05Z), Code Generation 계획 작성, 승인 대기
+- **Status**: U0 latency-spike 완료 (Code Generation 승인 2026-12-21T15:33:16Z, 결정 gemma4:26b + dialogue_stacked + 0.5, OpenAI 외부 모델 비교 추가 · 결정 유지). U1 core-pipeline Functional Design 승인 (2026-12-22T01:06:24Z), NFR Requirements 승인 (2026-12-22T02:05:21Z), NFR Design 승인 (2026-12-22T02:14:18Z), Code Generation 계획 승인 (2026-12-22T02:17:41Z), Part 2 Step 1 ~ 12 · 17 완료 (실제 게임에서 수동 번역 확인, 자동 인식은 시작값), Step 13 ~ 16 (사용자 녹화 → 자동 번역 조정) 은 사용자 결정으로 보류 (2026-12-22T05:17:20Z), 끝나면 Code Generation 완료 승인. U2 translation-quality Functional Design 승인 (2026-12-22T06:37:57Z), 용어집 초안 작성됨, NFR Requirements 승인 (2026-12-22T06:47:59Z), NFR Design 승인 (2026-12-22T06:57:16Z), Code Generation 계획 승인 (2026-12-22T06:58:45Z), Part 2 Step 1 ~ 8 완료, Code Generation 승인 (2026-12-22T07:55:03Z). U3 control-storage Functional Design 승인 (2026-12-22T08:08:12Z, 수동 재번역 추가), NFR Requirements 승인 (2026-12-22T08:16:20Z), NFR Design 승인 (2026-12-22T08:22:05Z), Code Generation 계획 승인 (2026-12-22T08:23:36Z), Part 2 진행 중
+
+## 진행 방식 (2026-12-22T08:58:40Z 사용자 위임)
+- 게임 실행이 필요 없는 범위는 멈추지 않고 이어서 진행한다. 질문과 승인 관문은 AI 권장값으로 정하고, 문서와 audit 에 "위임 승인" 으로 적는다
+- 게임 · 사용자가 필요한 항목은 계획에 `[ ]` 로 남긴다
+- 적절한 때에 `main` 에 커밋한다. 푸시는 하지 않는다
 
 ## Units (Construction 진행 순서)
 | Unit | 이름 | 구체화 | 상태 |
@@ -62,7 +67,7 @@
 | U0 | latency-spike | 완료 | **완료** (Functional Design · NFR Requirements · NFR Design · Code Generation 승인, 결정: gemma4:26b + dialogue_stacked + 0.5) |
 | U1 | core-pipeline | 완료 | **보류** (Code Generation Part 2, Step 1 ~ 12 · 17 완료, Step 13 ~ 16 은 녹화 뒤) |
 | U2 | translation-quality | 완료 | 완료 (2026-12-22T07:55:03Z) |
-| U3 | control-storage | 완료 | **진행 중** (Code Generation 계획 승인 대기) |
+| U3 | control-storage | 완료 | **진행 중** (Code Generation Part 2) |
 | U4 | menu-item-screens | 완료 | 대기 |
 | U5 | overlay | 필요 | 대기 |
 | U6 | class-trial | 필요 | 대기 |

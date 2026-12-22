@@ -21,11 +21,20 @@ class ServerGate:
     """로컬 서버: 준비 중 → 준비됨 → (서버 오류) 끊김 → 준비 중 ... / 외부 서버: 항상 준비됨."""
 
     def __init__(self, *, local: bool, clock: Callable[[], float] = time.perf_counter) -> None:
-        self._local = local
         self._clock = clock
+        self.reset(local=local)
+
+    def reset(self, *, local: bool) -> None:
+        """처음 상태로. 서버나 모델이 바뀌면 준비부터 다시 한다."""
+        self._local = local
         self._action = Action.PREPARE if local else Action.TRANSLATE
         self._next_check = 0.0
-        self.ready_since = clock()
+        self.ready_since = self._clock()
+
+    def warm_up(self) -> None:
+        """요청의 앞부분이 바뀜: 서버가 준비된 상태면 준비 요청을 한 번 더 보낸다."""
+        if self._local and self._action is Action.TRANSLATE:
+            self._action = Action.PREPARE
 
     def next_action(self) -> Action:
         if self._action is Action.CHECK and self.wait_s > 0:

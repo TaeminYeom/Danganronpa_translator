@@ -27,6 +27,8 @@ class Capturer(Protocol):
 
     def close(self) -> None: ...
 
+    def configure(self, *, base_size: tuple[int, int], interval_s: float) -> None: ...
+
 
 class CaptureSupervisor:
     """`FrameSource` 구현. 창이 없는 동안에는 `latest()` 가 None 이다."""
@@ -76,6 +78,23 @@ class CaptureSupervisor:
 
     def wake(self) -> None:
         self._frames.wake()
+
+    def retarget(
+        self,
+        *,
+        find: Callable[[], WindowInfo | None] | None,
+        monitor: int | None,
+        base_size: tuple[int, int],
+        interval_s: float,
+    ) -> None:
+        """캡처 대상 · 주기를 바꾸고 캡처를 다시 시작한다. 캡처 스레드에서 부른다 (BR-U3-75)."""
+        self._close()
+        self._capturer.configure(base_size=base_size, interval_s=interval_s)
+        self._find, self._monitor = find, monitor
+        self._window = None
+        self._failures = 0
+        self._next_look = self._next_open = 0.0
+        self._set_stalled(False)
 
     # ------------------------------------------------------------------ 상태
 

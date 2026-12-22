@@ -89,6 +89,12 @@ class Glossary:
         """원어 화자 → 한국어 전체 이름. 글자가 똑같을 때만 바꾸고 짐작하지 않는다 (BR-U2-22)."""
         return self._speakers.get(compact(source_name))
 
+    def speech_of(self, source_name: str) -> str:
+        """화자의 말투 설명. 모르는 화자이거나 설명이 없으면 빈 글."""
+        name = self.speaker_name(source_name)
+        found = [e.speech for e in self._entries if e.category == PERSON and e.speech and e.target == name]
+        return "\n".join(found)
+
     # ---------------------------------------------------------------- 용어
 
     def contains(self, source: str) -> bool:

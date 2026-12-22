@@ -76,10 +76,13 @@ class DialogueHandler:
         glossary: Glossary | None = None,
         context: Sequence[ContextEntry] = (),
         *,
+        task: str = "",
         request_tag: str | None = None,
     ) -> list[ChatMessage]:
-        """request_tag: 측정 전용. 요청마다 다른 값을 붙여 서버의 프롬프트 캐시 재사용을 막는다 (NFR-U0-05)."""
-        text = self.prompt.build(glossary, context)
+        """task: 번역 대신 할 일 (평가 · 재번역, U3).
+
+        request_tag: 측정 전용. 요청마다 다른 값을 붙여 서버의 프롬프트 캐시 재사용을 막는다 (NFR-U0-05)."""
+        text = self.prompt.build(glossary, context, task)
         if request_tag is not None:
             text = f"{text}\n(request id: {request_tag})"
         return [

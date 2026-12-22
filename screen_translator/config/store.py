@@ -1,4 +1,4 @@
-"""C01 ConfigStore: 설정 · 프로필 읽기와 검증 (BR-U1-01 ~ 06). 파일 변경 감시는 U3."""
+"""C01 ConfigStore: 설정 · 프로필 읽기와 검증 (BR-U1-01 ~ 06). 파일 변경 감시는 `reload.py`."""
 
 from __future__ import annotations
 
@@ -130,7 +130,10 @@ _SETTINGS: dict[str, tuple[type, dict[str, Check]]] = {
     ),
     "capture": (m.CaptureSettings, {"interval_s": _number(above=0)}),
     "auto": (m.AutoSettings, {"enabled": _boolean}),
-    "hotkeys": (m.HotkeySettings, {"translate_now": _hotkey}),
+    "hotkeys": (
+        m.HotkeySettings,
+        {"toggle_auto": _hotkey, "translate_now": _hotkey, "improve": _hotkey, "toggle_source": _hotkey},
+    ),
     "display": (
         m.DisplaySettings,
         {"lines": _integer(1), "font_size": _integer(8), "always_on_top": _boolean, "show_source": _boolean},
@@ -210,7 +213,7 @@ class ConfigStore:
         self.notices = []
         issues: list[ConfigIssue] = []
         settings = self._load_settings(issues)
-        profile = self._load_profile(self._profiles_dir / profile_name / "profile.yaml", issues)
+        profile = self._load_profile(self.profile_path(profile_name), issues)
         if issues or profile is None:
             raise ConfigError(issues)
         self._current = (settings, profile)
@@ -220,6 +223,33 @@ class ConfigStore:
         if self._current is None:
             raise RuntimeError("load 를 먼저 불러야 함")
         return self._current
+
+    @property
+    def settings_path(self) -> Path:
+        return self._settings_path
+
+    def profile_path(self, name: str) -> Path:
+        return self._profiles_dir / name / "profile.yaml"
+
+    @property
+    def profiles_dir(self) -> Path:
+        return self._profiles_dir
+
+    def read_settings(self) -> m.Settings:
+        """설정 파일만 다시 읽는다. 오류가 있으면 ConfigError."""
+        issues: list[ConfigIssue] = []
+        settings = self._load_settings(issues)
+        if issues:
+            raise ConfigError(issues)
+        return settings
+
+    def read_profile(self, name: str) -> m.Profile:
+        """프로필 파일만 다시 읽는다. 오류가 있으면 ConfigError."""
+        issues: list[ConfigIssue] = []
+        profile = self._load_profile(self.profile_path(name), issues)
+        if issues or profile is None:
+            raise ConfigError(issues)
+        return profile
 
     # ------------------------------------------------------------------ 설정
 
@@ -237,8 +267,22 @@ class ConfigStore:
             assert set(checks) == {f.name for f in fields(cls)}
             raw = data.get(name)
             sections[name] = cls(**reader.section(name, {} if raw is None else raw, checks))
+        self._check_hotkeys(reader, sections["hotkeys"], data.get("hotkeys") or {})
         issues.extend(reader.issues)
         return m.Settings(**sections)
+
+    @staticmethod
+    def _check_hotkeys(reader: _Reader, hotkeys: m.HotkeySettings, written: Any) -> None:
+        """두 동작에 같은 키를 쓰면 오류 (BR-U3-78). 글자는 달라도 같은 키면 겹친 것이다."""
+        names = [f.name for f in fields(hotkeys)]
+        # 파일에 적은 항목의 이름으로 알리도록 적지 않은 것 (기본값) 을 먼저 본다
+        names.sort(key=lambda name: isinstance(written, dict) and name in written)
+        seen: dict[tuple[int, int], str] = {}
+        for name in names:
+            key = getattr(hotkeys, name)
+            first = seen.setdefault((key.modifiers, key.vk), name)
+            if first != name:
+                reader.fail(f"hotkeys.{name}", f"hotkeys.{first} 와 같은 단축키: {key.text}")
 
     # ---------------------------------------------------------------- 프로필
 
@@ -351,6 +395,8 @@ class ConfigStore:
             "same_text_max_diff": _RATIO,
             "new_dialogue_min_lost": _RATIO,
             "stable_s": _number(above=0),
+            "speaker_box": marker("speaker_box"),
+            "speaker_line": area("speaker_line"),
         }
         values = reader.section(item, raw, checks, ("text_area", "progress_icon", "auto_mark"))
         return m.DialogueScreenSpec(**values) if len(reader.issues) == before else None

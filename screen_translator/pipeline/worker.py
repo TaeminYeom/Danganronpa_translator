@@ -1,6 +1,6 @@
-"""번역 스레드가 하는 일: 모델 준비, 서버 복구, 작업 1건 번역 (흐름 4, BR-U1-42 ~ 48).
+"""번역 스레드가 하는 일: 모델 준비, 서버 복구, 설정 바꾸기, 번역 → 표시 → 저장 (흐름 4, U3 흐름 2).
 
-`step()` 은 스레드 없이 한 번씩 부를 수 있다 (PU1-T1).
+`step()` 은 스레드 없이 한 번씩 부를 수 있다 (PU1-T1). 번역 1건의 내용은 `translate_job.py` 가 맡는다.
 """
 
 from __future__ import annotations
@@ -8,18 +8,22 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from dataclasses import replace
+from datetime import datetime
 from typing import Callable
 
-from PIL import Image
-
+from screen_translator.config.runtime import RuntimeConfig
 from screen_translator.display.messages import DisplayQueue, StatusKind
-from screen_translator.handlers.parsing import ParseError
-from screen_translator.handlers.registry import HandlerRegistry
-from screen_translator.pipeline.jobs import ErrorKind, OutcomeKind, TranslationJob, TranslationOutcome
+from screen_translator.pipeline.jobs import ErrorKind, OutcomeKind, TranslationJob, TranslationOutcome, Trigger
+from screen_translator.pipeline.last_dialogue import LastDialogueHolder
 from screen_translator.pipeline.server_gate import Action, ServerGate
 from screen_translator.pipeline.slots import JobSlots
+from screen_translator.pipeline.translate_job import JobResult, JobTranslator, RequestSetup, server_error
+from screen_translator.storage.records import AUTO, IMPROVE, MANUAL, OK, LogRecord, SaveRequest
+from screen_translator.storage.text_files import RecordKeeper
+from screen_translator.translation.context import ContextMemory
 from screen_translator.translation.model_client import (
-    GenerationOptions,
+    EndpointConfig,
     ModelClient,
     ModelGenerationError,
     ModelHTTPError,
@@ -30,76 +34,119 @@ from screen_translator.translation.model_client import (
 log = logging.getLogger(__name__)
 
 IDLE_S = 0.5
+_TRIGGERS = {Trigger.AUTO: AUTO, Trigger.MANUAL: MANUAL, Trigger.IMPROVE: IMPROVE}
 
 
 class TranslationWorker:
     def __init__(
         self,
         *,
+        config: RuntimeConfig,
         slots: JobSlots,
-        registry: HandlerRegistry,
         client: ModelClient,
-        options: GenerationOptions,
-        gate: ServerGate,
+        keeper: RecordKeeper,
         display: DisplayQueue,
-        can_connect: Callable[[], bool],
+        last: LastDialogueHolder,
+        can_connect: Callable[[str], bool],
         on_failed: Callable[[int], None],
-        base_size: tuple[int, int],
-        timeout_s: float,
-        prepare_timeout_s: float,
+        use_endpoint: Callable[[EndpointConfig], None] = lambda endpoint: None,
+        gate: ServerGate | None = None,
         clock: Callable[[], float] = time.perf_counter,
+        now: Callable[[], datetime] = datetime.now,
     ) -> None:
+        """use_endpoint: 서버 · 모델이 바뀌면 부름 (client 의 연결을 바꾸는 함수)."""
         self._slots = slots
-        self._registry = registry
         self._client = client
-        self._options = options
-        self._gate = gate
+        self._keeper = keeper
         self._display = display
+        self._last = last
         self._can_connect = can_connect
         self._on_failed = on_failed
-        self._base_size = base_size
-        self._timeout_s = timeout_s
-        self._prepare_timeout_s = prepare_timeout_s
+        self._use_endpoint = use_endpoint
+        self._gate = gate or ServerGate(local=config.local, clock=clock)
         self._clock = clock
+        self._now = now
+        self._context = ContextMemory(config.settings.context.lines)
+        self._setup = RequestSetup(config)
+        self._translator = JobTranslator(
+            client, keeper.store, self._context,
+            on_request=lambda: display.show_status(StatusKind.TRANSLATING), is_closed=lambda: slots.closed, now=now,
+        )  # fmt: skip
+        self._next_config: RuntimeConfig | None = None
+        self._config_lock = threading.Lock()
+        self._saved = True
+
+    def configure(self, config: RuntimeConfig) -> None:
+        """다른 스레드에서 부름. 진행 중인 작업이 끝난 뒤 적용한다 (BR-U3-74). 연달아 부르면 마지막 것만 쓴다."""
+        with self._config_lock:
+            self._next_config = config
+        self._slots.wake()
 
     def run(self, stop: threading.Event) -> None:
-        while not stop.is_set():
-            try:
-                self.step(IDLE_S)
-            except Exception:
-                # 예상하지 못한 오류가 나도 스레드는 계속 돈다 (PU1-R5)
-                log.exception("번역 스레드 오류", extra={"repeat_key": "worker"})
-                stop.wait(IDLE_S)
+        try:
+            while not stop.is_set():
+                try:
+                    self.step(IDLE_S)
+                except Exception:
+                    # 예상하지 못한 오류가 나도 스레드는 계속 돈다 (PU1-R5)
+                    log.exception("번역 스레드 오류", extra={"repeat_key": "worker"})
+                    stop.wait(IDLE_S)
+        finally:
+            self._keeper.close()  # 시작한 저장은 이미 끝났다 (PU3-R7)
 
     def step(self, timeout_s: float) -> None:
+        self._apply_config()
         action = self._gate.next_action()
         if action is Action.PREPARE:
             self._prepare()
         elif action is Action.CHECK:
-            self._gate.checked(self._can_connect())
+            self._gate.checked(self._can_connect(self._setup.config.settings.server.base_url))
         elif action is Action.WAIT:
             if self._slots.wait_manual(min(timeout_s, self._gate.wait_s)):
                 self._gate.hurry()
         else:
             job = self._slots.take(timeout_s)
             if job is not None:
-                self._finish(self._translate(job))
+                self._work(job)
+
+    # ------------------------------------------------------------ 설정 바꾸기
+
+    def _apply_config(self) -> None:
+        with self._config_lock:
+            new, self._next_config = self._next_config, None
+        if new is None:
+            return
+        old, old_setup = self._setup.config, self._setup
+        self._setup = RequestSetup(new)
+        self._context.set_size(new.settings.context.lines)
+        if new.endpoint != old.endpoint:
+            self._use_endpoint(new.endpoint)
+        if new.local and not old.local:
+            self._display.update_options(external_server=False, base_url=new.settings.server.base_url)
+        if (new.endpoint.base_url, new.endpoint.model) != (old.endpoint.base_url, old.endpoint.model):
+            self._gate.reset(local=new.local)
+            self._display.show_status(StatusKind.SERVER_ERROR, False)
+        elif new.glossary is not old.glossary or self._setup.request_id != old_setup.request_id:
+            # 앞부분이 바뀌면 첫 번역이 느려진다. 기다리는 작업이 없을 때만 미리 읽게 한다 (PU3-P4)
+            if new.local and not self._slots.waiting:
+                self._gate.warm_up()
+        if new.glossary is not old.glossary:
+            self._show_storage(self._keeper.refresh_candidates(new.profile_id, new.glossary))
 
     # ------------------------------------------------------------ 모델 준비
 
     def _prepare(self) -> None:
-        """빈 이미지로 요청 1회를 보내 모델을 메모리에 올린다. 지시문 · 크기는 실제 번역과 같게 한다."""
+        """빈 이미지로 요청 1회를 보내 모델을 메모리에 올린다. 요청 글 · 크기는 실제 번역과 같게 한다."""
         self._display.show_status(StatusKind.PREPARING_MODEL)
+        limit_s = self._setup.config.settings.server.prepare_timeout_s
         start = self._clock()
         error: tuple[ErrorKind, str] | None = None
         try:
-            handler = self._registry.get("dialogue")
-            prepared = handler.crop(Image.new("RGB", self._base_size))
-            self._client.chat(handler.build_messages(prepared), self._options, timeout_s=self._prepare_timeout_s)
+            self._client.chat(self._setup.warm_up_messages(), self._setup.config.options, timeout_s=limit_s)
         except ModelGenerationError:
             pass  # 생성 도중 중단이어도 모델은 올라와 있음
         except (ModelUnavailable, ModelTimeout, ModelHTTPError) as exc:
-            error = self._server_error(exc, self._prepare_timeout_s)
+            error = server_error(exc, limit_s)
             if not self._slots.closed:
                 log.warning("모델 준비 실패 %s: %s", error[0].value, exc, extra={"repeat_key": f"prepare {error}"})
         finally:
@@ -112,70 +159,82 @@ class TranslationWorker:
             self._gate.prepare_failed(connected=error[0] is not ErrorKind.UNAVAILABLE)
             self._display.show_status(StatusKind.SERVER_ERROR, error_kind=error[0], detail=error[1])
 
-    @staticmethod
-    def _server_error(exc: Exception, limit_s: float) -> tuple[ErrorKind, str]:
-        if isinstance(exc, ModelTimeout):
-            return ErrorKind.TIMEOUT, f"{limit_s:g}"
-        if isinstance(exc, ModelHTTPError):
-            return ErrorKind.HTTP, str(exc.status_code)
-        return ErrorKind.UNAVAILABLE, ""
-
     # ------------------------------------------------------------ 작업 1건
 
-    def _translate(self, job: TranslationJob) -> TranslationOutcome:
-        self._display.show_status(StatusKind.TRANSLATING)
+    def _work(self, job: TranslationJob) -> None:
+        if job.trigger is Trigger.IMPROVE:
+            job = self._latest_target(job)
+        setup = self._setup
         waited = job.started_at < self._gate.ready_since
-        retried = False
+        done = self._translator.translate(job, setup)
+        elapsed = self._clock() - job.started_at
+        self._finish(replace(done, outcome=replace(done.outcome, elapsed_s=elapsed, waited_recovery=waited)), setup)
 
-        def outcome(kind: OutcomeKind, **values) -> TranslationOutcome:
-            elapsed = self._clock() - job.started_at
-            return TranslationOutcome(job, kind, elapsed, retried=retried, waited_recovery=waited, **values)
+    def _latest_target(self, job: TranslationJob) -> TranslationJob:
+        """기다리는 사이 같은 줄이 다시 번역됐으면 그 결과에서 이어 간다."""
+        now = self._last.current
+        same = now is not None and job.target is not None and now.line_id == job.target.line_id
+        return replace(job, target=now) if same else job
 
-        def record(kind: ErrorKind, exc: Exception, response: str | None, *, final: bool) -> None:
-            if self._slots.closed:
-                return  # 종료하느라 끊은 요청
-            log.warning(
-                "번역 오류 %s: %s | %s 작업 %d | 재요청 뒤 %s | 최종 실패 %s | 응답 %r",
-                kind.value, exc, job.trigger.value, job.job_no,
-                "예" if retried else "아니오", "예" if final else "아니오", response,
-                extra={"repeat_key": f"server {kind.value}"} if kind.is_server else None,
-            )  # fmt: skip
-
-        try:
-            handler = self._registry.get(job.screen_type)
-            messages = handler.build_messages(handler.crop(Image.fromarray(job.frame.image)))
-            while True:
-                text: str | None = None
-                try:
-                    text = self._client.chat(messages, self._options, timeout_s=self._timeout_s).text
-                    result = handler.parse(text, allow_empty=True)
-                    return outcome(OutcomeKind.EMPTY if result.is_empty else OutcomeKind.OK, result=result)
-                except (ParseError, ModelGenerationError) as exc:
-                    # 형식 오류와 생성 중단은 합쳐서 1회만 다시 요청 (BR-U1-42)
-                    kind = ErrorKind.FORMAT if isinstance(exc, ParseError) else ErrorKind.GENERATION
-                    record(kind, exc, text, final=retried)
-                    if retried:
-                        return outcome(OutcomeKind.FAILED, error_kind=kind)
-                    retried = True
-        except (ModelUnavailable, ModelTimeout, ModelHTTPError) as exc:
-            kind, detail = self._server_error(exc, self._timeout_s)
-            record(kind, exc, None, final=True)
-            return outcome(OutcomeKind.FAILED, error_kind=kind, error_detail=detail)
-        except Exception as exc:
-            log.exception("작업 %d 의 예상하지 못한 오류", job.job_no)
-            return outcome(OutcomeKind.FAILED, error_kind=ErrorKind.INTERNAL, error_detail=type(exc).__name__)
-
-    def _finish(self, outcome: TranslationOutcome) -> None:
+    def _finish(self, done: JobResult, setup: RequestSetup) -> None:
+        """표시를 먼저 요청하고 저장한다 (PU3-P2)."""
         if self._slots.closed:
             return
+        outcome, job = done.outcome, done.outcome.job
+        finished_at = self._now()
+        self._remember(done)  # 표시된 뒤 바로 누른 Shift+F9 도 이 대사를 가리키게 표시보다 먼저 한다
         self._display.show_outcome(outcome)
-        job = outcome.job
         log.info(
-            "%s 작업 %d %s %.2f초%s", job.trigger.value, job.job_no, outcome.kind.value, outcome.elapsed_s,
-            " (서버 복구를 기다림)" if outcome.waited_recovery else "",
+            "%s 작업 %d %s %.2f초%s%s", job.trigger.value, job.job_no, outcome.kind.value, outcome.elapsed_s,
+            " (캐시)" if outcome.from_cache else "", " (서버 복구를 기다림)" if outcome.waited_recovery else "",
         )  # fmt: skip
         if outcome.kind is OutcomeKind.FAILED:
-            if job.dialogue_id is not None and not job.partial:  # 일부 번역의 실패는 최종 번역과 무관
+            # 일부 번역의 실패는 최종 번역과 무관하고, 수동 재번역의 실패는 이전 번역이 남아 있다
+            if job.dialogue_id is not None and not job.partial and job.trigger is not Trigger.IMPROVE:
                 self._on_failed(job.dialogue_id)
-            if outcome.error_kind is not None and outcome.error_kind.is_server:
-                self._gate.server_failed()
+        if outcome.server_failed or (outcome.error_kind is not None and outcome.error_kind.is_server):
+            self._gate.server_failed()
+        if outcome.kind is not OutcomeKind.EMPTY:
+            request = SaveRequest(self._record(outcome, finished_at, setup.config), done.cache, outcome.candidates)
+            self._show_storage(self._keeper.save(request, setup.config.glossary))
+
+    def _remember(self, done: JobResult) -> None:
+        """번역 창의 가장 최근 대사를 수동 재번역의 대상으로 둔다."""
+        outcome, now = done.outcome, self._last.current
+        if done.last is not None:
+            # 재번역하는 사이에 새 대사가 나왔으면 그 대사가 최근 것이다
+            if outcome.job.trigger is not Trigger.IMPROVE or (now is not None and now.line_id == done.last.line_id):
+                self._last.current = done.last
+        elif outcome.kind is OutcomeKind.FAILED and outcome.job.trigger is not Trigger.IMPROVE and now is not None:
+            # 같은 대사를 다시 번역하다 실패하면 창에 이전 번역이 남는다 (BR-U1-52)
+            if outcome.job.dialogue_id is None or outcome.job.dialogue_id != now.dialogue_id:
+                self._last.current = None
+
+    def _record(self, outcome: TranslationOutcome, finished_at: datetime, config: RuntimeConfig) -> LogRecord:
+        result, job = outcome.result, outcome.job
+        failed = outcome.kind is OutcomeKind.FAILED
+        return LogRecord(
+            finished_at=finished_at,
+            profile=config.profile_id,
+            screen_type=job.screen_type,
+            trigger=_TRIGGERS[job.trigger],
+            status=(outcome.error_kind or ErrorKind.INTERNAL).value if failed else OK,
+            elapsed_s=outcome.elapsed_s,
+            model=config.settings.server.model,
+            external=not config.local,
+            speaker_source=result.speaker_source if result else "",
+            speaker=result.speaker_translation if result else "",
+            source=result.source if result else "",
+            translation=result.translation if result else "",
+            from_cache=outcome.from_cache,
+            partial=job.partial,
+            waited_recovery=outcome.waited_recovery,
+            retry_count=outcome.retry_count,
+            review_reasons=outcome.reasons,
+            mismatches=outcome.mismatches,
+        )
+
+    def _show_storage(self, saved: bool) -> None:
+        if saved != self._saved:
+            self._saved = saved
+            self._display.show_status(StatusKind.STORAGE_ERROR, not saved)

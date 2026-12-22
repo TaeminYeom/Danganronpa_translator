@@ -66,15 +66,11 @@ class ScreenEvidenceReader:
         )
 
     def text(self, image: np.ndarray) -> TextSignature:
-        area = _cut(image, self._spec.text_area)
-        area = cv2.resize(area, None, fx=TEXT_SCALE, fy=TEXT_SCALE, interpolation=cv2.INTER_AREA)
-        bright = area.max(axis=2)
-        darkest_near = cv2.erode(bright, _NEAR)
-        return TextSignature((bright >= TEXT_BRIGHT) & (darkest_near <= TEXT_DARK))
+        return TextSignature(text_mask(image, self._spec.text_area))
 
     @staticmethod
     def vivid_ratio(image: np.ndarray, area: RegionSpec) -> float:
-        part = _cut(image, area)
+        part = cut(image, area)
         high, low = part.max(axis=2), part.min(axis=2)
         return float(np.count_nonzero((high >= VIVID_MAX) & (high - low >= VIVID_SPREAD))) / high.size
 
@@ -82,7 +78,19 @@ class ScreenEvidenceReader:
         return self.vivid_ratio(image, marker.area) >= marker.min_vivid_ratio
 
 
-def _cut(image: np.ndarray, area: RegionSpec) -> np.ndarray:
+def halved(image: np.ndarray, area: RegionSpec) -> np.ndarray:
+    """영역을 절반으로 줄인 뒤 픽셀마다 가장 밝은 채널의 값."""
+    part = cv2.resize(cut(image, area), None, fx=TEXT_SCALE, fy=TEXT_SCALE, interpolation=cv2.INTER_AREA)
+    return part.max(axis=2)
+
+
+def text_mask(image: np.ndarray, area: RegionSpec) -> np.ndarray:
+    """글자 픽셀의 위치. 밝고, 가까이에 어두운 배경이 있는 픽셀."""
+    bright = halved(image, area)
+    return (bright >= TEXT_BRIGHT) & (cv2.erode(bright, _NEAR) <= TEXT_DARK)
+
+
+def cut(image: np.ndarray, area: RegionSpec) -> np.ndarray:
     height, width = image.shape[:2]
     left, top, right, bottom = to_pixels(area, (width, height))
     return image[top:bottom, left:right]

@@ -1,0 +1,45 @@
+# 일부러 틀리게 만든 번역 10개. tools/check_review.py 가 평가와 수동 재번역의 품질을 잴 때 씀 (NFR-U3-20, 22, 51)
+# file: 같은 폴더의 화면, translation: 틀린 번역, mistake: 틀린 점
+# fixed: 고친 번역에서 찾는 글 (정규식). 이 글이 있으면 고친 것으로 봄. translation 에는 맞지 않아야 함
+
+items:
+  - file: 20261222105506_3.png
+    translation: "자, 잠깐 기다려!"
+    mistake: 뒷문장이 빠짐
+    fixed: "나왔|나오|나온|나와"
+  - file: 20261222105540_8.png
+    translation: "우리를 너무 화나게 하지 마라…라는군.\n이 녀석들은 봐주는 데 익숙하다."
+    mistake: 뜻이 반대 (익숙하지 않다)
+    fixed: "익숙하지|익숙지|익숙치|서툴|서투|모르|못"
+  - file: 20261222105547_10.png
+    translation: "그는 이상하지만,\n사육위원으로서는 별로 대단하지 않대."
+    mistake: 뜻이 반대 (대단하다)
+    fixed: "^(?!.*(별로|않)).*(대단|굉장|상당|꽤|엄청|뛰어)"
+  - file: 20261222105554_11.png
+    translation: "동물과 이야기할 수 있다…"
+    mistake: 뒷문장이 빠짐
+    fixed: "기인|괴짜|괴인|별난|별종|기이|이상한|특이"
+  - file: 20261222105602_12.png
+    translation: "역시 뭔가 비치고 있어."
+    mistake: 뜻이 반대 (아무것도 비치지 않는다)
+    fixed: "아무것도|않|안 "
+  - file: 20261222105612_13.png
+    translation: "우리를 감시하고 있는 게 틀림없어…"
+    mistake: 지켜보는 것이라는 뜻이 빠짐, 확신하는 말로 바뀜
+    fixed: "지켜|돌보|보살"
+  - file: 20261222105725_14.png
+    translation: "저기, 저리 가 줄래?"
+    mistake: 뜻이 다름 (괜찮은지 묻는 말)
+    fixed: "괜찮"
+  - file: 20261222105727_15.png
+    translation: "그건 나도…"
+    mistake: 뒷문장이 빠짐
+    fixed: "모두|다들|다른"
+  - file: 20261222105729_16.png
+    translation: "…알았어."
+    mistake: 뜻이 반대 (모르겠다)
+    fixed: "모르|몰라"
+  - file: 20261222105732_17.png
+    translation: "나는… 언제 여기에 온 거지…?"
+    mistake: 뜻이 다름 (왜)
+    fixed: "왜|어째서|어떻게|어쩌다"

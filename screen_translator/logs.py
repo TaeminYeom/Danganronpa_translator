@@ -48,7 +48,13 @@ class RepeatFilter(logging.Filter):
 class MaskingFormatter(logging.Formatter):
     def __init__(self, secrets: Iterable[str]) -> None:
         super().__init__("%(asctime)s %(levelname)s %(threadName)s %(message)s")
-        self._secrets = [s for s in secrets if s and s != PLACEHOLDER_KEY]
+        self._secrets: tuple[str, ...] = ()
+        for secret in secrets:
+            self.add(secret)
+
+    def add(self, secret: str) -> None:
+        if secret and secret != PLACEHOLDER_KEY and secret not in self._secrets:
+            self._secrets = (*self._secrets, secret)
 
     def format(self, record: logging.LogRecord) -> str:
         text = super().format(record)
@@ -86,6 +92,13 @@ def setup_logging(folder: Path = Path("data/logs"), secrets: Iterable[str] = ())
     handler.addFilter(RepeatFilter())
     handler.setFormatter(MaskingFormatter(secrets))
     logger.addHandler(handler)
+
+
+def add_secret(secret: str) -> None:
+    """실행 중에 서버를 바꿈: 새 키도 로그에서 가린다. 연결을 바꾸기 전에 부른다 (PU3-SE1)."""
+    for handler in logging.getLogger(LOGGER_NAME).handlers:
+        if isinstance(handler.formatter, MaskingFormatter):
+            handler.formatter.add(secret)
 
 
 def close_logging() -> None:

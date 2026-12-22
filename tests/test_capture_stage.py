@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import threading
 import time
+from dataclasses import replace
 
 import pytest
 
 from screen_translator.pipeline.capture_stage import CaptureStage
 from screen_translator.pipeline.jobs import Trigger
+from screen_translator.pipeline.last_dialogue import LastDialogue
 from screen_translator.pipeline.slots import JobSlots
 from tests.fakes import FakeFrameSource
 from tests.screens import SPEC, screen
@@ -99,7 +101,7 @@ def test_error_in_one_frame_does_not_stop_the_thread():
 
 def make_auto():
     source, slots = FakeFrameSource(), JobSlots()
-    return CaptureStage(source, slots, auto=SPEC), source, slots
+    return CaptureStage(source, slots, spec=SPEC, auto=True), source, slots
 
 
 def play(stage, source, images, start=0.0):
@@ -189,3 +191,115 @@ def test_hotkey_uses_a_frame_that_was_judged():
     stage.step(0)
     job = slots.take(0)
     assert job.frame.no == 3 and job.dialogue_id == 2 and job.partial
+
+
+# ------------------------------------------------------------ 켜기 · 끄기 (U3)
+
+HELLO = screen("HELLO", icon=True)
+
+
+def make_off():
+    source, slots = FakeFrameSource(), JobSlots()
+    return CaptureStage(source, slots, spec=SPEC, auto=False), source, slots
+
+
+def press(stage, at=9.0):
+    stage.request_manual(at)
+    stage.step(0)
+
+
+def test_off_does_not_even_judge_the_screen(monkeypatch):
+    stage, source, slots = make_off()
+    monkeypatch.setattr(stage, "_read", lambda frame: pytest.fail("판정하면 안 됨"))
+    play(stage, source, [HELLO] * 3)
+    assert slots.take(0) is None
+
+
+def test_turning_on_starts_from_the_dialogue_on_screen():
+    stage, source, slots = make_off()
+    play(stage, source, [HELLO])
+    stage.set_auto(True)
+    stage.step(0)
+    play(stage, source, [HELLO], 1.0)
+    assert slots.take(0).trigger is Trigger.AUTO
+
+
+def test_turning_off_drops_the_waiting_job_and_on_requests_it_again():
+    stage, source, slots = make_auto()
+    play(stage, source, [HELLO] * 2)
+    stage.set_auto(False)
+    stage.step(0)
+    assert slots.take(0) is None
+    play(stage, source, [HELLO] * 3, 1.0)
+    assert slots.take(0) is None
+    stage.set_auto(True)
+    stage.step(0)
+    play(stage, source, [HELLO] * 2, 2.0)
+    assert slots.take(0) is not None
+
+
+def test_translated_dialogue_is_not_requested_again_after_off_and_on():
+    stage, source, slots = make_auto()
+    play(stage, source, [HELLO] * 2)
+    assert slots.take(0) is not None
+    for enabled in (False, True):
+        stage.set_auto(enabled)
+    play(stage, source, [HELLO] * 4, 1.0)
+    assert slots.take(0) is None
+
+
+def test_hotkey_while_off_judges_that_screen_once():
+    stage, source, slots = make_off()
+    play(stage, source, [HELLO])
+    press(stage)
+    first = slots.take(0)
+    assert first.on_dialogue and not first.partial and first.dialogue_id is not None
+    press(stage)
+    assert slots.take(0).dialogue_id == first.dialogue_id  # 같은 대사
+    play(stage, source, [screen("~~~~~~~~", icon=True)], 1.0)
+    press(stage)
+    assert slots.take(0).dialogue_id != first.dialogue_id
+    for image in (screen("APPEAR"), screen()):  # 나타나는 중 · 글자 없는 화면
+        play(stage, source, [image], 2.0)
+        press(stage)
+        assert not slots.take(0).on_dialogue
+
+
+def test_dialogue_translated_by_hotkey_is_not_requested_after_turning_on():
+    stage, source, slots = make_off()
+    play(stage, source, [HELLO])
+    press(stage)
+    slots.take(0)
+    stage.set_auto(True)
+    play(stage, source, [HELLO] * 4, 1.0)
+    assert slots.take(0) is None
+
+
+def test_improve_request_keeps_its_target_and_the_new_auto_job():
+    stage, source, slots = make_auto()
+    play(stage, source, [HELLO] * 2)
+    target = LastDialogue(3, source.latest(), None, dialogue_id=1)
+    slots.take(0)
+    play(stage, source, [screen("~~~~~~~~", icon=True)] * 2, 1.0)
+    stage.request_improve(5.0, target)
+    stage.step(0)
+    job = slots.take(0)
+    assert (job.trigger, job.target, job.frame, job.started_at) == (Trigger.IMPROVE, target, target.frame, 5.0)
+    assert slots.take(0).trigger is Trigger.AUTO  # 새 대사의 자동 작업은 남음
+    stage.request_improve(6.0, None)  # 대상이 없으면 F9 와 같음
+    stage.step(0)
+    assert slots.take(0).trigger is Trigger.MANUAL
+
+
+def test_changed_rules_start_over_and_recapture_runs_on_this_thread():
+    stage, source, slots = make_auto()
+    play(stage, source, [HELLO] * 2)
+    slots.take(0)
+    calls = []
+    stage.configure(recapture=lambda: calls.append(threading.get_ident()))
+    assert calls == []
+    play(stage, source, [HELLO] * 3, 1.0)
+    assert calls == [threading.get_ident()] and slots.take(0) is None  # 마지막 대사는 기억함
+    stage.configure(spec=replace(SPEC, min_text_ratio=0.002))
+    play(stage, source, [HELLO] * 3, 2.0)
+    assert slots.take(0) is not None  # 판정 값이 바뀌면 새로 시작

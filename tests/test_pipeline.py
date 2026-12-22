@@ -10,28 +10,24 @@ import numpy as np
 from PIL import Image
 
 from screen_translator.display.messages import DisplayQueue
-from screen_translator.handlers.dialogue import DialogueHandler
 from screen_translator.handlers.image_ops import RegionSpec
-from screen_translator.handlers.registry import HandlerRegistry
 from screen_translator.pipeline.capture_stage import CaptureStage
 from screen_translator.pipeline.jobs import OutcomeKind, TranslationOutcome
+from screen_translator.pipeline.last_dialogue import LastDialogueHolder
 from screen_translator.pipeline.pipeline import TranslationPipeline
-from screen_translator.pipeline.server_gate import ServerGate
 from screen_translator.pipeline.slots import JobSlots
 from screen_translator.pipeline.worker import TranslationWorker
-from screen_translator.translation.model_client import EndpointConfig, GenerationOptions, OpenAICompatibleClient
-from tests.fakes import FakeFrameSource, FakeModelClient, StallingServer, ok_response
+from screen_translator.translation.model_client import EndpointConfig, OpenAICompatibleClient
+from tests.fakes import FakeFrameSource, FakeKeeper, FakeModelClient, StallingServer, ok_response, small_config
 
 
 def build(client, close=lambda: None):
     source, slots, display = FakeFrameSource(), JobSlots(), DisplayQueue()
     stage = CaptureStage(source, slots)
-    registry = HandlerRegistry()
-    registry.register(DialogueHandler(RegionSpec("bottom", 0, 0.5, 1, 0.5), 0.5, instruction="Translate."))
     worker = TranslationWorker(
-        slots=slots, registry=registry, client=client, options=GenerationOptions(), gate=ServerGate(local=True),
-        display=display, can_connect=lambda: True, on_failed=stage.notify_failed, base_size=(200, 100),
-        timeout_s=10, prepare_timeout_s=300,
+        config=small_config((200, 100), region=RegionSpec("bottom", 0, 0.5, 1, 0.5), scale=0.5), slots=slots,
+        client=client, keeper=FakeKeeper(), display=display, last=LastDialogueHolder(),
+        can_connect=lambda url: True, on_failed=stage.notify_failed,
     )  # fmt: skip
     pipeline = TranslationPipeline(stage, worker, slots, wake_capture=source.wake, close_client=close)
     return pipeline, stage, source, display

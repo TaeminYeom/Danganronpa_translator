@@ -75,3 +75,12 @@ def test_write_failure_tells_once(tmp_path, capsys):
     for _ in range(3):
         log.warning("x")
     assert capsys.readouterr().err.count("번역은 계속됩니다") == 1
+
+
+def test_key_added_while_running_is_masked(tmp_path):
+    setup_logging(tmp_path, secrets=["sk-fake-old"])
+    logs.add_secret("sk-fake-new")
+    log.warning("sk-fake-old sk-fake-new")
+    close_logging()
+    text = (tmp_path / "app.log").read_text(encoding="utf-8")
+    assert "sk-fake" not in text and "****" in text

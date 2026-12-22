@@ -1,6 +1,6 @@
 """요청 글 구성과 길이 한도 (BR-U2-10 ~ 19, PU2-P1, C1 ~ C3, R2).
 
-순서: 지시문 → 용어집 → 말투 → 응답 형식 → 직전 대사 → (이미지). 앞의 네 부분은 요청마다 글자까지 같아야
+순서: 지시문 → 용어집 → 말투 → 응답 형식 → 직전 대사 → (평가 · 재번역의 할 일, U3) → (이미지). 앞의 네 부분은 요청마다 글자까지 같아야
 서버가 앞부분을 다시 계산하지 않는다.
 """
 
@@ -66,19 +66,25 @@ class PromptBuilder:
                 parts += [_SPEECH, *styles]
         return "\n".join([*parts, self._format])
 
-    def build(self, glossary: Glossary | None = None, context: Sequence[ContextEntry] = ()) -> str:
-        """요청 글. 한도를 넘으면 오래된 직전 대사부터 뺀다 (BR-U2-18)."""
+    def build(
+        self, glossary: Glossary | None = None, context: Sequence[ContextEntry] = (), task: str = ""
+    ) -> str:
+        """요청 글. 한도를 넘으면 오래된 직전 대사부터 뺀다 (BR-U2-18).
+
+        task: 번역 대신 할 일 (평가 · 재번역). 앞부분은 번역 요청과 글자까지 같다 (PU3-P3).
+        """
         prefix = self.prefix(glossary)
+        tail = [task] if task else []
         lines = [_context_line(entry) for entry in context]
         while lines:
-            text = "\n".join([prefix, _CONTEXT, *lines])
+            text = "\n".join([prefix, _CONTEXT, *lines, *tail])
             if estimate_tokens(text) <= TOKEN_LIMIT:
                 break
             lines.pop(0)
         dropped = len(context) - len(lines)
         if dropped:
             log.info("요청이 길어 직전 대사 %d개를 뺌", dropped, extra={"repeat_key": "context trimmed"})
-        return text if lines else prefix
+        return text if lines else "\n".join([prefix, *tail])
 
     def too_long(self, glossary: Glossary) -> str | None:
         """용어집만으로 한도를 넘으면 사용자에게 보일 안내 (BR-U2-18, PU2-C3)."""

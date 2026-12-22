@@ -51,13 +51,18 @@ class WindowCapturer:
         self.crop: Rect | None = None
         self.closed = False  # 캡처하던 창이 닫힘
 
+    def configure(self, *, base_size: tuple[int, int], interval_s: float) -> None:
+        """다음에 여는 캡처부터 쓴다. 닫은 상태에서 부른다."""
+        self._base_size = base_size
+        self._interval_ms = max(1, round(interval_s * 1000))
+
     def open(self, *, hwnd: int | None = None, monitor: int | None = None, crop: Rect | None = None) -> None:
         from windows_capture import WindowsCapture
 
         self.close()
         self.crop = crop
         self.closed = False
-        session = self._session
+        session, base_size = self._session, self._base_size
         capture = WindowsCapture(
             cursor_capture=False,
             draw_border=False,
@@ -71,7 +76,7 @@ class WindowCapturer:
             if session != self._session:
                 return  # 이미 닫은 캡처에서 늦게 온 화면
             try:
-                self._frames.publish(fit_to_base(frame.frame_buffer, self.crop, self._base_size), captured_at)
+                self._frames.publish(fit_to_base(frame.frame_buffer, self.crop, base_size), captured_at)
             except Exception:
                 log.exception("화면을 받는 중 오류", extra={"repeat_key": "frame"})
 

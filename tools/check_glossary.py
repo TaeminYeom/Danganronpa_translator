@@ -77,10 +77,10 @@ class Attempt:
     terms: int = 0
 
 
-def load_samples(root: Path) -> tuple[list[Sample], int]:
+def load_samples(root: Path, folders: Sequence[str] = SAMPLE_FOLDERS) -> tuple[list[Sample], int]:
     """목록에 있는 대사 화면과, 이미지 파일이 없어 뺀 수."""
     samples, missing = [], 0
-    for folder in (root / name for name in SAMPLE_FOLDERS):
+    for folder in (root / name for name in folders):
         manifest = folder / "manifest.yaml"
         if not manifest.is_file():
             continue
@@ -93,6 +93,31 @@ def load_samples(root: Path) -> tuple[list[Sample], int]:
             else:
                 missing += 1
     return samples, missing
+
+
+def read_screen(path: Path, base_size: tuple[int, int]) -> np.ndarray:
+    """저장된 화면을 앱이 캡처한 것과 같은 크기 · 형식으로 읽는다."""
+    with Image.open(path) as opened:
+        rgba = np.asarray(opened.convert("RGBA"))
+    return fit_to_base(np.ascontiguousarray(rgba[:, :, [2, 1, 0, 3]]), None, base_size)
+
+
+def open_client(root: Path, settings: Settings, make_client: Callable[[EndpointConfig], Any]) -> Any:
+    """설정의 모델 서버에 연결할 client. 외부 서버면 안내하고, 키가 없으면 MissingApiKey."""
+    server = settings.server
+    if not is_local_url(server.base_url):
+        print(f"외부 서버 ({server.base_url}) 를 사용합니다. 화면 이미지와 용어집이 외부로 전송됩니다")
+    secrets = SecretResolver(root / "config" / "secrets.yaml")
+    api_key = secrets.resolve(base_url=server.base_url, api_key_env=server.api_key_env)
+    return make_client(
+        EndpointConfig(
+            base_url=server.base_url,
+            model=server.model,
+            api_key=api_key,
+            connect_timeout_s=server.connect_timeout_s,
+            timeout_s=server.timeout_s,
+        )
+    )
 
 
 def judge(glossary: Glossary, sample: Sample, result: TranslationResult) -> tuple[tuple[str, ...], int]:
@@ -144,10 +169,7 @@ class Checker:
             pass  # 생성이 도중에 멈춰도 모델은 올라와 있음
 
     def attempt(self, sample: Sample) -> Attempt:
-        with Image.open(sample.path) as opened:
-            rgba = np.asarray(opened.convert("RGBA"))
-        bgra = np.ascontiguousarray(rgba[:, :, [2, 1, 0, 3]])
-        image = Image.fromarray(fit_to_base(bgra, None, self._base_size))
+        image = Image.fromarray(read_screen(sample.path, self._base_size))
         spent, reason = 0.0, ""
         for _ in range(2):  # 앱처럼 형식 오류와 생성 중단은 한 번만 다시 요청 (BR-U1-42)
             try:
@@ -246,22 +268,10 @@ def main(
         return NOT_CHECKED
     if missing:
         print(f"이미지 파일이 없는 화면 {missing}장은 건너뜁니다")
-    server = settings.server
-    if not is_local_url(server.base_url):
-        print(f"외부 서버 ({server.base_url}) 를 사용합니다. 화면 이미지와 용어집이 외부로 전송됩니다")
     try:
-        api_key = SecretResolver(root / "config" / "secrets.yaml").resolve(
-            base_url=server.base_url, api_key_env=server.api_key_env
-        )
-        endpoint = EndpointConfig(
-            base_url=server.base_url,
-            model=server.model,
-            api_key=api_key,
-            connect_timeout_s=server.connect_timeout_s,
-            timeout_s=server.timeout_s,
-        )
-        print(f"\n저장된 대사 화면 {len(samples)}장을 번역합니다 (모델 {server.model})", flush=True)
-        passed = Checker(glossary, profile, settings, make_client(endpoint)).run(samples)
+        client = open_client(root, settings, make_client)
+        print(f"\n저장된 대사 화면 {len(samples)}장을 번역합니다 (모델 {settings.server.model})", flush=True)
+        passed = Checker(glossary, profile, settings, client).run(samples)
     except (CannotCheck, MissingApiKey) as exc:
         print(exc, file=sys.stderr)
         return NOT_CHECKED
