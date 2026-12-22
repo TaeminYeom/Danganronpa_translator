@@ -124,6 +124,7 @@ _SETTINGS: dict[str, tuple[type, dict[str, Check]]] = {
         m.GenerationSettings,
         {
             "max_tokens": _integer(1),
+            "panel_max_tokens": _integer(1),
             "temperature": _optional(_number(at_least=0)),
             "reasoning_effort": _optional(_text),
         },
@@ -305,6 +306,7 @@ class ConfigStore:
             "instruction": _text,
             "dialogue_screen": nested("dialogue_screen", lambda i, r: self._dialogue_screen(reader, i, r)),
             "glossary_path": _optional(_text),
+            "panels": lambda raw: self._panels(reader, raw),
         }
         required = ("capture_target", "translate_region", "instruction", "dialogue_screen")
         values = reader.section("", data, checks, required)
@@ -313,6 +315,65 @@ class ConfigStore:
             return None
         values.setdefault("name", path.parent.name)
         return m.Profile(**values)
+
+    def _panels(self, reader: _Reader, raw: Any) -> tuple[m.PanelSpec, ...]:
+        if raw is None:
+            return ()
+        if not isinstance(raw, list):
+            raise _Invalid("화면 정의의 목록이어야 함")
+        found: list[m.PanelSpec] = []
+        for number, one in enumerate(raw):
+            name = one.get("name") if isinstance(one, dict) else None
+            item = f"panels[{name if isinstance(name, str) and name else number}]"
+            spec = self._panel(reader, item, one)
+            if spec is not None and any(spec.name == other.name for other in found):
+                reader.fail(f"{item}.name", "같은 이름의 화면이 이미 있음")
+            elif spec is not None:
+                found.append(spec)
+        return tuple(found)
+
+    def _panel(self, reader: _Reader, item: str, raw: Any) -> m.PanelSpec | None:
+        def kind(value: Any) -> str:
+            if value not in m.PANEL_TYPES:
+                raise _Invalid(f"{' · '.join(m.PANEL_TYPES)} 중 하나여야 함: {value!r}")
+            return value
+
+        def color(value: Any) -> tuple[int, ...]:
+            if not isinstance(value, list) or len(value) != 3:
+                raise _Invalid(f"[빨강, 초록, 파랑] 형식이어야 함: {value!r}")
+            return tuple(_integer(0, 255)(v) for v in value)
+
+        def marks(value: Any) -> tuple[m.ColorMark, ...]:
+            if not isinstance(value, list) or not value:
+                raise _Invalid("특징이 1개 이상인 목록이어야 함")
+            extra: dict[str, Check] = {"color": color, "tolerance": _integer(0, 255), "min_ratio": _RATIO}
+            made = []
+            for number, one in enumerate(value):
+                where = f"{item}.marks[{number}]"
+                found = self._area(reader, where, one, extra)
+                if found and "color" not in found:
+                    reader.fail(f"{where}.color", "필수 항목이 없음")
+                elif found:
+                    made.append(m.ColorMark(**found))
+            return tuple(made)
+
+        def text_area(value: Any) -> RegionSpec | None:
+            found = self._area(reader, f"{item}.text_area", value)
+            return found["area"] if found else None
+
+        before = len(reader.issues)
+        checks: dict[str, Check] = {
+            "name": _text,
+            "type": kind,
+            "marks": marks,
+            "region": lambda value: self._region(reader, f"{item}.region", value),
+            "text_area": text_area,
+            "note": _text,
+            "stable_s": _number(above=0),
+            "scale": _RATIO,
+        }
+        values = reader.section(item, raw, checks, ("name", "type", "marks", "region", "text_area"))
+        return m.PanelSpec(**values) if len(reader.issues) == before else None
 
     def _capture_target(self, reader: _Reader, item: str, raw: Any) -> m.CaptureTarget | None:
         def kind(value: Any) -> str:

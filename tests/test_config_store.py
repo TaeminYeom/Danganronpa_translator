@@ -176,3 +176,44 @@ def test_context_lines_are_limited(make):
     with pytest.raises(ConfigError) as caught:
         make(settings="context:\n  lines: 21\n").load("game")
     assert items(caught.value) == ["context.lines"] and "20 이하" in str(caught.value)
+
+
+def panel_data(**changes):
+    data = {
+        "name": "도움말", "type": "menu", "marks": [{**AREA, "color": [1, 2, 3]}], "region": dict(AREA), "text_area": dict(AREA),
+    }  # fmt: skip
+    return {k: v for k, v in (data | changes).items() if v is not ...}
+
+
+def test_panels_are_optional_and_read_with_defaults(make):
+    assert make().load("game")[1].panels == ()
+    full = panel_data(name="선물", type="item", note="N", stable_s=1, scale=0.8,
+                      marks=[{**AREA, "color": [1, 2, 3], "tolerance": 5, "min_ratio": 0.5}])  # fmt: skip
+    first, second = make(profile=profile_data(panels=[panel_data(), full])).load("game")[1].panels
+    assert (first.name, first.type, first.note, first.stable_s, first.scale) == ("도움말", "menu", "", 0.5, None)
+    assert (first.marks[0].color, first.marks[0].tolerance, first.marks[0].min_ratio) == ((1, 2, 3), 16, 0.9)
+    assert (second.note, second.stable_s, second.scale) == ("N", 1.0, 0.8)
+    assert (second.marks[0].tolerance, second.marks[0].min_ratio) == (5, 0.5)
+
+
+@pytest.mark.parametrize(
+    "panels, item",
+    [
+        ("help", "panels"),
+        (["help"], "panels[0]"),
+        ([panel_data(name=...)], "panels[0].name"),
+        ([panel_data(type="dialogue")], "panels[도움말].type"),
+        ([panel_data(marks=[])], "panels[도움말].marks"),
+        ([panel_data(marks=[dict(AREA)])], "panels[도움말].marks[0].color"),
+        ([panel_data(marks=[{**AREA, "color": [1, 2, 256]}])], "panels[도움말].marks[0].color"),
+        ([panel_data(marks=[{**AREA, "x": 2, "color": [1, 2, 3]}])], "panels[도움말].marks[0]"),
+        ([panel_data(text_area=...)], "panels[도움말].text_area"),
+        ([panel_data(region={**AREA, "y": 2})], "panels[도움말].region"),
+        ([panel_data(colour=1)], "panels[도움말].colour"),
+        ([panel_data(), panel_data()], "panels[도움말].name"),
+    ],
+)
+def test_bad_panel_names_the_screen_and_the_item(make, panels, item):
+    with pytest.raises(ConfigError) as caught:
+        make(profile=profile_data(panels=panels)).load("game")
+    assert items(caught.value) == [item]

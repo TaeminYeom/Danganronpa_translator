@@ -32,6 +32,7 @@ class TranslationResult:
     speaker_translation: str
     source: str
     translation: str
+    screen_type: str = ""  # 모델이 가린 화면 종류. 모르는 화면을 번역했을 때만 있음 (U4)
 
     @property
     def is_empty(self) -> bool:

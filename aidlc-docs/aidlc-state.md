@@ -3,7 +3,7 @@
 ## Project Information
 - **Project Type**: Brownfield
 - **Start Date**: 2026-12-21T10:11:32Z
-- **Current Stage**: CONSTRUCTION - Code Generation (menu-item-screens)
+- **Current Stage**: CONSTRUCTION - Functional Design (overlay)
 
 ## Workspace State
 - **Existing Code**: Yes
@@ -52,9 +52,9 @@
 
 ## Current Status
 - **Lifecycle Phase**: CONSTRUCTION
-- **Current Stage**: CONSTRUCTION - Code Generation (menu-item-screens)
-- **Next Stage**: Functional Design (overlay)
-- **Status**: U0 latency-spike 완료 (Code Generation 승인 2026-12-21T15:33:16Z, 결정 gemma4:26b + dialogue_stacked + 0.5, OpenAI 외부 모델 비교 추가 · 결정 유지). U1 core-pipeline Functional Design 승인 (2026-12-22T01:06:24Z), NFR Requirements 승인 (2026-12-22T02:05:21Z), NFR Design 승인 (2026-12-22T02:14:18Z), Code Generation 계획 승인 (2026-12-22T02:17:41Z), Part 2 Step 1 ~ 12 · 17 완료 (실제 게임에서 수동 번역 확인, 자동 인식은 시작값), Step 13 ~ 16 (사용자 녹화 → 자동 번역 조정) 은 사용자 결정으로 보류 (2026-12-22T05:17:20Z), 끝나면 Code Generation 완료 승인. U2 translation-quality Functional Design 승인 (2026-12-22T06:37:57Z), 용어집 초안 작성됨, NFR Requirements 승인 (2026-12-22T06:47:59Z), NFR Design 승인 (2026-12-22T06:57:16Z), Code Generation 계획 승인 (2026-12-22T06:58:45Z), Part 2 Step 1 ~ 8 완료, Code Generation 승인 (2026-12-22T07:55:03Z). U3 control-storage Functional Design 승인 (2026-12-22T08:08:12Z, 수동 재번역 추가), NFR Requirements 승인 (2026-12-22T08:16:20Z), NFR Design 승인 (2026-12-22T08:22:05Z), Code Generation 계획 승인 (2026-12-22T08:23:36Z), Part 2 Step 1 ~ 13 완료 (위임 승인 2026-12-22T08:58:40Z), 남은 것: Step 12 의 게임 단축키 확인, Step 14 플레이 확인
+- **Current Stage**: CONSTRUCTION - Functional Design (overlay)
+- **Next Stage**: NFR Requirements (overlay)
+- **Status**: U0 latency-spike 완료 (Code Generation 승인 2026-12-21T15:33:16Z, 결정 gemma4:26b + dialogue_stacked + 0.5, OpenAI 외부 모델 비교 추가 · 결정 유지). U1 core-pipeline Functional Design 승인 (2026-12-22T01:06:24Z), NFR Requirements 승인 (2026-12-22T02:05:21Z), NFR Design 승인 (2026-12-22T02:14:18Z), Code Generation 계획 승인 (2026-12-22T02:17:41Z), Part 2 Step 1 ~ 12 · 17 완료 (실제 게임에서 수동 번역 확인, 자동 인식은 시작값), Step 13 ~ 16 (사용자 녹화 → 자동 번역 조정) 은 사용자 결정으로 보류 (2026-12-22T05:17:20Z), 끝나면 Code Generation 완료 승인. U2 translation-quality Functional Design 승인 (2026-12-22T06:37:57Z), 용어집 초안 작성됨, NFR Requirements 승인 (2026-12-22T06:47:59Z), NFR Design 승인 (2026-12-22T06:57:16Z), Code Generation 계획 승인 (2026-12-22T06:58:45Z), Part 2 Step 1 ~ 8 완료, Code Generation 승인 (2026-12-22T07:55:03Z). U3 control-storage Functional Design 승인 (2026-12-22T08:08:12Z, 수동 재번역 추가), NFR Requirements 승인 (2026-12-22T08:16:20Z), NFR Design 승인 (2026-12-22T08:22:05Z), Code Generation 계획 승인 (2026-12-22T08:23:36Z), Part 2 Step 1 ~ 13 완료 (위임 승인 2026-12-22T08:58:40Z), 남은 것: Step 12 의 게임 단축키 확인, Step 14 플레이 확인. U4 menu-item-screens 설계 · 구현 계획 위임 승인, Part 2 Step 1 ~ 7 완료 (2026-12-22), 남은 것: Step 8 (아이템 · 증거품 화면 등록, 게임 확인)
 
 ## 진행 방식 (2026-12-22T08:58:40Z 사용자 위임)
 - 게임 실행이 필요 없는 범위는 멈추지 않고 이어서 진행한다. 질문과 승인 관문은 AI 권장값으로 정하고, 문서와 audit 에 "위임 승인" 으로 적는다
@@ -68,8 +68,8 @@
 | U1 | core-pipeline | 완료 | **보류** (Code Generation Part 2, Step 1 ~ 12 · 17 완료, Step 13 ~ 16 은 녹화 뒤) |
 | U2 | translation-quality | 완료 | 완료 (2026-12-22T07:55:03Z) |
 | U3 | control-storage | 완료 | **게임 확인 남음** (Code Generation Step 1 ~ 13 완료, Step 12 마지막 항목 · Step 14 는 게임 필요) |
-| U4 | menu-item-screens | 완료 | **진행 중** (Code Generation Part 2) |
-| U5 | overlay | 필요 | 대기 |
+| U4 | menu-item-screens | 완료 | **게임 확인 남음** (Code Generation Step 1 ~ 7 완료, Step 8 은 게임 화면 필요) |
+| U5 | overlay | 완료 | **진행 중** (Functional Design) |
 | U6 | class-trial | 필요 | 대기 |
 
 ## Reverse Engineering Status

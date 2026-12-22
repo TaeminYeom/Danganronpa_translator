@@ -15,6 +15,8 @@ from screen_translator.recognition.shape import DialogueShape
 
 AUTO, MANUAL, IMPROVE = "auto", "manual", "improve"
 TRIGGER_NAMES = {AUTO: "자동", MANUAL: "수동", IMPROVE: "수동 재번역"}
+DIALOGUE = "dialogue"
+SCREEN_NAMES = {DIALOGUE: "대사", "menu": "메뉴", "item": "아이템", "evidence": "증거품", "unknown": "모르는 화면"}
 OK = "ok"  # LogRecord.status. 실패면 오류 종류의 이름
 WITHIN_S = 3.0  # 응답 시간 목표 (NFR-01)
 
@@ -30,7 +32,7 @@ class LogRecord:
     elapsed_s: float
     model: str
     external: bool
-    screen_type: str = "dialogue"
+    screen_type: str = DIALOGUE
     speaker_source: str = ""
     speaker: str = ""  # 표시한 화자
     source: str = ""

@@ -23,6 +23,7 @@ from screen_translator import app as app_module  # noqa: E402
 from screen_translator.app import EXIT_OK, App, launch  # noqa: E402
 from screen_translator.single_instance import SingleInstance  # noqa: E402
 from tests.fakes import FakeCapturer, StallingServer  # noqa: E402
+from tests.panels import panel_screen  # noqa: E402
 from tests.screens import SPEC, YELLOW, _fill  # noqa: E402
 from tests.test_app import HOTKEYS, TEST_INSTANCE  # noqa: E402
 from tests.test_shape import line_screen  # noqa: E402
@@ -244,3 +245,40 @@ def test_settings_change_and_hotkeys_while_running(root, monkeypatch):
     log = (root / "data" / "logs" / "app.log").read_text(encoding="utf-8")
     assert "외부 서버 (https://example.invalid/v1)" in log
     assert_key_is_nowhere(root)
+
+
+PANELS = """
+panels:
+  - name: 시험 메뉴
+    type: menu
+    marks: [{x: 0.6, y: 0.02, width: 0.3, height: 0.05, color: [40, 160, 60]}]
+    region: {x: 0, y: 0, width: 1, height: 1}
+    text_area: {x: 0.05, y: 0.15, width: 0.9, height: 0.55}
+"""
+
+
+def test_dialogue_menu_selection_and_back(root, monkeypatch):
+    """대사 → 메뉴 → 선택 이동 → 처음 항목 → 대사. 실행 중에 등록한 화면도 바로 번역한다 (AC-19-1, 2, BR-U4-06, 40, 42)."""
+    path = root / "profiles" / "sdr2" / "profile.yaml"
+    before = path.read_text(encoding="utf-8").split("\npanels:")[0] + "\n"
+    path.write_text(before, encoding="utf-8")
+    replies = [reply("준비"), reply("초고교급이다"), reply("초고교급 1"), reply("초고교급 7"), reply("초고교급 끝")]
+    with StallingServer(*replies) as server:
+        write_settings(root, server.base_url)
+        play = Play(root, monkeypatch, complete("HELLO"))
+
+        def turn(image):
+            return lambda: setattr(play, "image", image)
+
+        first, second = panel_screen("ITEM 1"), panel_screen("ITEM 7")
+        play.run(
+            (nothing, lambda: play.shown == ["초고교급이다"]),
+            (lambda: (turn(first)(), path.write_text(before + PANELS, encoding="utf-8")),
+             lambda: play.shown == ["초고교급이다", "초고교급 1"]),
+            (turn(second), lambda: play.shown == ["초고교급이다", "초고교급 7"]),
+            (turn(first), lambda: play.shown == ["초고교급이다", "초고교급 1"]),
+            (turn(complete("BYEBYE")), lambda: play.shown == ["초고교급이다", "초고교급 1", "초고교급 끝"]),
+        )  # fmt: skip
+        assert play.app.window.dialogues.items[1].speaker.isHidden() and server._script == []
+    kinds = rows(root, "SELECT screen_type, from_cache FROM records ORDER BY id")
+    assert kinds == [("dialogue", 0), ("menu", 0), ("menu", 0), ("menu", 1), ("dialogue", 0)]

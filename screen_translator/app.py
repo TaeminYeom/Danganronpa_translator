@@ -102,7 +102,8 @@ class App:
         )
         slots, last = JobSlots(), LastDialogueHolder()
         self._stage = CaptureStage(
-            self._source, slots, spec=config.profile.dialogue_screen, auto=settings.auto.enabled, observers=observers
+            self._source, slots, spec=config.profile.dialogue_screen, panels=config.profile.panels,
+            auto=settings.auto.enabled, observers=observers,
         )
         client = OpenAICompatibleClient(config.endpoint)
         self._worker = TranslationWorker(
@@ -168,9 +169,11 @@ class App:
 
         spec, target = new.profile.dialogue_screen, new.profile.capture_target
         recapture = target != old.profile.capture_target or after.capture != before.capture
-        if spec != old.profile.dialogue_screen or recapture:
+        panels = new.profile.panels
+        if spec != old.profile.dialogue_screen or panels != old.profile.panels or recapture:
             self._stage.configure(
                 spec=spec if spec != old.profile.dialogue_screen else None,
+                panels=panels if panels != old.profile.panels else None,
                 recapture=(
                     lambda: self._source.retarget(
                         find=_finder(target),

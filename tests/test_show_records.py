@@ -55,11 +55,20 @@ def test_ratio_leaves_out_what_is_not_comparable(show):
     )  # fmt: skip
     assert code == DONE
     lines = out.splitlines()
+    assert lines.pop(0) == "[대사]"
     assert lines[0] == (
         "자동: 3초 이내 75.0% (3/4), 중앙값 2.50초, 최대 3.01초  (뺀 것: 저장된 번역 1, 서버를 기다림 1, 실패 1)"
     )
     assert lines[1] == "수동: 3초 이내 100.0% (1/1), 중앙값 1.50초, 최대 1.50초"
     assert lines[2] == "수동 재번역: 잴 수 있는 번역 없음  (뺀 것: 실패 1)"
+
+
+def test_menus_are_counted_apart_from_dialogues(show):
+    """3초 목표는 대사에만 적용한다 (BR-U4-43)."""
+    _, out, _ = show(records=[record(AUTO, 1.0), record(AUTO, 4.0, screen_type="menu"), record(MANUAL, 2.0, screen_type="item")])
+    lines = out.splitlines()
+    assert lines[0] == "[대사]" and "100.0% (1/1)" in lines[1]
+    assert lines[2] == "[메뉴 · 아이템 · 증거품]" and "0.0% (0/1)" in lines[3] and lines[4].startswith("수동: ")
 
 
 def test_since(show):

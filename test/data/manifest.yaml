@@ -1,6 +1,7 @@
 # 측정 이미지 목록 (BR-U0-01 ~ 04). AI 가 화면을 보고 작성, 사용자가 확인한 뒤 confirmed_by_user: true 로 바꿈
 # screen_type: Application Design 의 화면 종류 (dialogue, menu, item, evidence, trial, unknown) 를 씀
-#   unknown = 어느 종류에도 속하지 않는 드문 화면 (인물 소개, 시스템 도움말 등). 앱에서는 UnknownHandler 가 VLM 에게 판별 + 번역을 맡김
+# screen: 프로필의 panels 에 등록한 화면의 이름 (U4). 등록하지 않은 화면에는 적지 않음. 확인은 tools/check_screens.py
+#   unknown = 어느 종류에도 속하지 않는 드문 화면 (인물 소개 등). 앱에서는 UnknownHandler 가 VLM 에게 판별 + 번역을 맡김
 # 대사 형태 (note): 소설형 = 가로 화자 이름 + 대사 / 대사창형 = 왼쪽 세로 화자 이름 + 아래 대사창
 # 2X2 스크린샷 (test/data_2x2/a.webp, 제목 없음.webp) 은 이 목록에 넣지 않음 (BR-U0-04)
 # 스크린샷 파일 (*.jpg) 은 저작권 때문에 저장소에 올리지 않음 (.gitignore). 같은 이름으로 직접 찍은 화면을 넣어 씀
@@ -11,6 +12,7 @@ images:
   - file: 20261221202618_1.jpg
     game: sdr2
     screen_type: menu
+    screen: 메인 메뉴
     use_in_benchmark: false
     note: "메인 메뉴 (아래 설명 문구 ストーリーを最初から始めます。) - U4 시험용"
   - file: 20261221202632_1.jpg
@@ -128,7 +130,8 @@ images:
     note: "대사창형, 2줄"
   - file: 20261221203111_1.jpg
     game: sdr2
-    screen_type: unknown
+    screen_type: menu
+    screen: 도움말
     use_in_benchmark: false
     note: "시스템 도움말 창 (探索（会話）) - 대사 아님"
   - file: 20261221203119_1.jpg
@@ -152,5 +155,6 @@ images:
   - file: 20261221203205_1.jpg
     game: sdr2
     screen_type: menu
+    screen: 통신부
     use_in_benchmark: false
     note: "전자생도수첩 통신부 (狛枝 凪斗 프로필), 수첩 메뉴 화면 - U4 시험용"

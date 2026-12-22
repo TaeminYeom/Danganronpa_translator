@@ -47,3 +47,39 @@ dialogue_screen:
     min_vivid_ratio: 0.30
   speaker_line: {x: 0.015, y: 0.680, width: 0.450, height: 0.055}   # 소설형: 대사 위의 이름 줄
   stable_s: 0.5               # 오토 모드에서 글자가 이 시간 동안 그대로면 다 나타난 것
+
+# 정보 화면 (메뉴 · 아이템 · 증거품). 여기에 적은 화면은 자동으로 번역됨. 적지 않은 화면은 F9 로 번역
+#   type: menu, item, evidence 중 하나
+#   marks: 화면을 알아보는 자리와 색 [빨강, 초록, 파랑]. 모두 맞아야 그 화면. 색은 아래 명령으로 볼 수 있음
+#     tools/check_screens.py --profile sdr2 --color <화면 파일> <x> <y> <너비> <높이>
+#   region: 모델에 보낼 영역.  text_area: 글자가 바뀌었는지 볼 영역 (움직이는 그림은 피할 것)
+#   note: 모델에 줄 설명 (영어).  stable_s: 글자가 이 시간 동안 그대로면 번역 (기본 0.5초)
+# 고친 뒤 확인: tools/check_screens.py --profile sdr2
+panels:
+  - name: 도움말                # CONTROL, SYSTEM
+    type: menu
+    marks:                      # 제목 줄의 회색 띠 양쪽, 아래의 어두운 띠
+      - {x: 0.05, y: 0.085, width: 0.30, height: 0.05, color: [167, 167, 167]}
+      - {x: 0.65, y: 0.085, width: 0.30, height: 0.05, color: [167, 167, 167]}
+      - {x: 0.30, y: 0.955, width: 0.60, height: 0.03, color: [52, 52, 52]}
+    region: {x: 0.0, y: 0.075, width: 1.0, height: 0.875}
+    text_area: {x: 0.02, y: 0.160, width: 0.93, height: 0.79}
+    note: The screen explains the controls. A key name that looks like "0" is the letter Q (the Q key).
+  - name: 통신부                # 전자생도수첩의 인물 정보
+    type: menu
+    marks:                      # 이름 칸, "体重" 칸의 빈 곳
+      - {x: 0.30, y: 0.270, width: 0.24, height: 0.12, color: [148, 78, 186]}
+      - {x: 0.42, y: 0.510, width: 0.085, height: 0.05, color: [150, 77, 183]}
+    region: {x: 0.0, y: 0.250, width: 0.665, height: 0.735}
+    text_area: {x: 0.015, y: 0.265, width: 0.645, height: 0.70}
+  - name: 메인 메뉴
+    type: menu
+    marks:                      # 아래의 파란 띠 왼쪽과 오른쪽
+      - {x: 0.02, y: 0.760, width: 0.35, height: 0.06, color: [35, 129, 207]}
+      - {x: 0.63, y: 0.795, width: 0.35, height: 0.04, color: [1, 98, 175]}
+    region: {x: 0.0, y: 0.220, width: 1.0, height: 0.78}
+    text_area: {x: 0.02, y: 0.860, width: 0.96, height: 0.12}   # 선택한 항목의 설명. 목록 쪽은 배경이 움직일 수 있어 뺌
+    note: >-
+      The menu entries use a decorative pixel font. The entry that looks like "ルジメカラ" is "はじめから", which
+      means "처음부터". It is not a person's name.
+      Translate the menu entries first and the description at the bottom last.

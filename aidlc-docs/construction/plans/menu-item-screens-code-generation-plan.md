@@ -25,41 +25,41 @@
 ---
 
 ### Step 1: 설정 · 프로필
-- [ ] `config/models.py`, `store.py`: `ColorMark`, `PanelSpec`, `panels`, `panel_max_tokens` 와 검증
-- [ ] 시험: 정의 읽기, 겹친 이름, 빠진 항목 · 틀린 색의 위치가 오류에 나옴, 정의가 없는 프로필
+- [x] `config/models.py`, `store.py`: `ColorMark`, `PanelSpec`, `panels`, `panel_max_tokens` 와 검증
+- [x] 시험: 정의 읽기, 겹친 이름, 빠진 항목 · 틀린 색의 위치가 오류에 나옴, 정의가 없는 프로필
 - 대상: BR-U4-05, 06, 37
 
 ### Step 2: 정보 화면 판정
-- [ ] `recognition/shape.py` (칸별 비교), `recognition/panels.py`
-- [ ] 시험: 알아보기, 순서, 안정, 새 화면 없이 안정, 이동, 다시 열기, 실패 뒤 다시 요청, 글자 하나 차이, 시간
+- [x] `recognition/shape.py` (칸별 비교), `recognition/panels.py`
+- [x] 시험: 알아보기, 순서, 안정, 새 화면 없이 안정, 이동, 다시 열기, 실패 뒤 다시 요청, 글자 하나 차이, 시간
 - 대상: BR-U4-01, 02, 11 ~ 14, 17, 40, 50, NFR-U4-02
 
 ### Step 3: 처리기
-- [ ] `handlers/panel.py`, `registry.py`, `dialogue.py`, `parsing.py`
-- [ ] 시험: 앞부분이 대사와 글자까지 같음, 종류별 지시, `note`, 화자를 버림, 모르는 종류, 읽을 글자 없음
+- [x] `handlers/panel.py`, `registry.py`, `dialogue.py`, `parsing.py`
+- [x] 시험: 앞부분이 대사와 글자까지 같음, 종류별 지시, `note`, 화자를 버림, 모르는 종류, 읽을 글자 없음
 - 대상: AC-19-2, BR-U4-23 ~ 26, 30 ~ 33, 35
 
 ### Step 4: 캡처 쪽 연결
-- [ ] `pipeline/jobs.py`, `last_dialogue.py`, `capture_stage.py`
-- [ ] 시험: 자동 번역의 순서, 닫고 같은 대사로 돌아옴, `F9` 의 네 갈래, 자동이 꺼졌을 때, 판정 값 바꾸기, 버려진 작업
+- [x] `pipeline/jobs.py`, `last_dialogue.py`, `capture_stage.py`
+- [x] 시험: 자동 번역의 순서, 닫고 같은 대사로 돌아옴, `F9` 의 네 갈래, 자동이 꺼졌을 때, 판정 값 바꾸기, 버려진 작업
 - 대상: AC-19-1, AC-20-1, BR-U4-03, 04, 10, 15, 16, 20 ~ 23
 
 ### Step 5: 번역 쪽 연결
-- [ ] `pipeline/translate_job.py`, `worker.py`, `app.py`
-- [ ] 시험: 캐시 저장 · 재사용 · 정의 바뀜, 모르는 화면은 저장 안 함, 문맥 · 후보에 안 들어감, 최대 출력, 재번역 루프 · 수동 재번역, 정의가 없어진 작업, 기록의 종류, U3 의 캐시 조건 값이 그대로
+- [x] `pipeline/translate_job.py`, `worker.py`, `app.py`
+- [x] 시험: 캐시 저장 · 재사용 · 정의 바뀜, 모르는 화면은 저장 안 함, 문맥 · 후보에 안 들어감, 최대 출력, 재번역 루프 · 수동 재번역, 정의가 없어진 작업, 기록의 종류, U3 의 캐시 조건 값이 그대로
 - 대상: AC-20-2, BR-U4-27, 34 ~ 37, 42, 43, PU4-C2, R1, NFR-U4-24
 
 ### Step 6: 표시 · 기록
-- [ ] `display/board.py`, `storage/store.py`, `text_files.py`, `tools/show_records.py`
-- [ ] 시험: 화자 줄이 없음, 같은 줄 바꾸기, 새 줄, 실패, 응답 시간을 나눔, 텍스트 기록
-- [ ] 앱 전체 흐름 시험 (가짜 캡처): 대사 → 메뉴 → 선택 이동 → 대사
+- [x] `display/board.py`, `storage/records.py`, `text_files.py`, `tools/show_records.py`
+- [x] 시험: 화자 줄이 없음, 같은 줄 바꾸기, 새 줄, 실패, 응답 시간을 나눔, 텍스트 기록
+- [x] 앱 전체 흐름 시험 (가짜 캡처): 대사 → 메뉴 → 선택 이동 → 대사
 - 대상: AC-19-2, BR-U4-24, 40, 41, 43, 44
 
 ### Step 7: 프로필 · 확인 도구 · 실제 모델 · 문서
-- [ ] `profiles/sdr2/profile.yaml`: 메인 메뉴, 도움말, 수첩 통신부의 정의. `config/settings.yaml` 의 항목과 설명
-- [ ] `tools/check_screens.py` 와 시험. `manifest.yaml` 에 화면 이름 (`screen`) 을 더함
-- [ ] 실제 모델로 NFR-U4-01, 03, 10 ~ 13 확인
-- [ ] `code-summary.md`, `README.md`, 앞 산출물 (components.md 등) 과 달라진 점 맞춤
+- [x] `profiles/sdr2/profile.yaml`: 메인 메뉴, 도움말, 수첩 통신부의 정의. `config/settings.yaml` 의 항목과 설명
+- [x] `tools/check_screens.py` 와 시험. `manifest.yaml` 에 화면 이름 (`screen`) 을 더함
+- [x] 실제 모델로 NFR-U4-01, 03, 10 ~ 13 확인
+- [x] `code-summary.md`, `README.md`, 앞 산출물 (components.md 등) 과 달라진 점 맞춤
 - 대상: NFR-U4-01, 03, 10 ~ 13, 21, 23
 
 ### Step 8: 게임에서 확인 (사용자)

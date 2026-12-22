@@ -9,12 +9,14 @@ confirmed_by_user: false
 images:
   - file: 20261222105502_1.png
     game: sdr2
-    screen_type: unknown
+    screen_type: menu
+    screen: 도움말
     use_in_benchmark: false
     note: "도움말 CONTROL (探索（会話） 조작 키 목록)"
   - file: 20261222105504_2.png
     game: sdr2
-    screen_type: unknown
+    screen_type: menu
+    screen: 도움말
     use_in_benchmark: false
     note: "도움말 SYSTEM (글이 많은 화면)"
   - file: 20261222105506_3.png

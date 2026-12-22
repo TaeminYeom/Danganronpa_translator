@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import Iterable, Mapping
@@ -14,6 +15,7 @@ from screen_translator.handlers.parsing import TranslationResult
 
 PERSON, PLACE, TERM = "person", "place", "term"
 CATEGORIES = (PERSON, PLACE, TERM)
+_KATAKANA = "[ァ-ヺー]"
 
 
 @dataclass(frozen=True)
@@ -37,6 +39,14 @@ class GlossaryEntry:
         return [(self.source, self.target), *self.short_forms.items(), *((s, self.target) for s in self.speaker)]
 
 
+def _pattern(word: str) -> re.Pattern[str]:
+    """글에서 이 말을 찾는 식. 두 글자 가타카나는 더 긴 가타카나 낱말의 일부면 찾지 않는다 (BR-U2-32)."""
+    exact = re.escape(word)
+    if len(word) == 2 and re.fullmatch(_KATAKANA * 2, word):
+        exact = f"(?<!{_KATAKANA}){exact}(?!{_KATAKANA})"
+    return re.compile(exact)
+
+
 @dataclass(frozen=True)
 class Mismatch:
     """원문에 용어집의 말이 있는데 번역문에 그 표기가 없음."""
@@ -55,7 +65,7 @@ class Glossary:
         }
         # 긴 원어부터 찾는다. 한 글자 원어는 다른 낱말의 일부일 때가 많아 뺀다 (BR-U2-31, 32)
         searchable = {compact(form): (form, target) for form, target in self._forms if len(compact(form)) > 1}
-        self._search = sorted(searchable.items(), key=lambda item: -len(item[0]))
+        self._search = [(_pattern(key), pair) for key, pair in sorted(searchable.items(), key=lambda i: -len(i[0]))]
 
     def __len__(self) -> int:
         return len(self._entries)
@@ -105,9 +115,9 @@ class Glossary:
         """글에 나온 원어 → 표기. 긴 말부터 찾고, 찾은 자리는 다시 세지 않는다."""
         rest = compact(text)
         found = []
-        for key, pair in self._search:
-            if key in rest:
-                rest = rest.replace(key, "\0")
+        for pattern, pair in self._search:
+            rest, count = pattern.subn("\0", rest)
+            if count:
                 found.append(pair)
         return found
 

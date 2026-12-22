@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from screen_translator.config.models import Profile, Settings
 from screen_translator.config.secrets import is_local_url
@@ -41,3 +41,8 @@ class RuntimeConfig:
             temperature=generation.temperature,
             reasoning_effort=generation.reasoning_effort,
         )
+
+    @property
+    def panel_options(self) -> GenerationOptions:
+        """대사가 아닌 화면. 글이 길어 최대 출력이 다르다 (BR-U4-37)."""
+        return replace(self.options, max_tokens=self.settings.generation.panel_max_tokens)

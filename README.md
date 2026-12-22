@@ -34,7 +34,7 @@
 | U1 | core-pipeline (기본 번역 흐름) | `python main.py --profile sdr2` 실행 → 단축키로 현재 대사를 번역 (먼저 구현), 이어서 대사가 바뀌면 자동으로 번역 창에 번역이 뜸 | 진행 중 (단축키 번역 완료, 자동 번역은 녹화로 조정 예정) |
 | U2 | translation-quality (번역 품질) | 용어집 · 화자 표기 · 직전 대사 문맥 반영 | 완료 |
 | U3 | control-storage (조작 · 저장) | 나머지 단축키 (켜기 · 끄기, 원문 보기, 고쳐서 다시 번역), 번역 기록 · 캐시, 설정 즉시 적용, 서버 전환 | 기능 완성, 플레이 확인 남음 |
-| U4 | menu-item-screens (메뉴 · 아이템) | 메뉴 · 아이템 · 증거품 화면 번역 | 예정 |
+| U4 | menu-item-screens (메뉴 · 아이템) | 메뉴 · 아이템 · 증거품 화면 번역 | 기능 완성, 아이템 · 증거품 화면 등록 남음 |
 | U5 | overlay (오버레이) | 게임 화면 위 자막으로 표시 | 예정 |
 | U6 | class-trial (학급재판) | 학급재판 미니게임 화면 번역 | 예정 |
 
@@ -106,7 +106,7 @@ pip install -r requirements.txt
 
 - 게임이나 Ollama 를 껐다 켜도 프로그램은 계속 기다렸다가 저절로 이어집니다
 - `(화자 미확인)` 은 화자를 읽지 못했거나, 화자 이름이 원래 없는 대사라는 뜻입니다
-- 메뉴 · 아이템 화면은 아직 제대로 번역하지 못합니다 (U4)
+- 대사가 아닌 화면에서도 `F9` 를 누르면 번역합니다. 도움말 · 통신부 · 메인 메뉴는 자동 번역도 됩니다 (아래 "메뉴 · 아이템 화면 등록")
 - 오류와 소요 시간은 `data/logs/app.log` 에 남습니다. 화면 이미지와 API 키는 남기지 않습니다
 
 ### 설정
@@ -114,7 +114,7 @@ pip install -r requirements.txt
 | 파일 | 내용 |
 | --- | --- |
 | `config/settings.yaml` | 서버 주소 · 모델, 제한 시간, 단축키, 표시 줄 수 · 글자 크기, 원문 함께 표시, 자동 번역 켜기 (`auto.enabled`), 직전 대사 수, 재번역 루프 (`review.enabled`) |
-| `profiles/sdr2/profile.yaml` | 게임별 값: 캡처할 게임, 번역할 화면 영역, 모델에 주는 설명, 대사 화면 판정 값 |
+| `profiles/sdr2/profile.yaml` | 게임별 값: 캡처할 게임, 번역할 화면 영역, 모델에 주는 설명, 대사 화면 판정 값, 자동으로 번역할 메뉴 · 아이템 화면 |
 | `profiles/sdr2/glossary.yaml` | 용어집 (아래 참고) |
 
 파일을 저장하면 실행 중인 프로그램에 2초 안에 적용됩니다. 잘못된 값이 있으면 그 파일의 변경을 적용하지 않고, 번역 창에 어느 항목인지 알려 줍니다.
@@ -137,6 +137,19 @@ python tools/show_records.py --profile sdr2 --rebuild-text       # 위 텍스트
 ```
 
 용어집, 모델, 지시문을 바꾸면 그 영향을 받는 대사만 새로 번역합니다.
+
+### 메뉴 · 아이템 화면 등록
+
+자동 번역은 대사와, `profiles/sdr2/profile.yaml` 의 `panels` 에 등록한 화면만 합니다. 등록하지 않은 화면은 `F9` 로 번역합니다.
+화면을 등록하려면 화면에 늘 같은 색으로 칠해진 자리 1 ~ 3곳을 특징으로 적습니다. 적는 방법은 그 파일의 `panels` 위에 있습니다.
+
+```powershell
+python tools/check_screens.py --profile sdr2 --color test/data_4k/item.png 0.05 0.08 0.3 0.05   # 이 자리의 색 (x y 너비 높이, 0 ~ 1)
+python tools/check_screens.py --profile sdr2               # 저장된 화면이 모두 맞게 가려지는지 확인
+python tools/check_screens.py --profile sdr2 --translate   # 번역까지 확인 (Ollama 필요, 약 1분)
+```
+
+찍은 화면은 `test/data_4k/` 에 넣고 `manifest.yaml` 에 파일 이름, 종류 (`screen_type`), 등록한 이름 (`screen`) 을 적습니다.
 
 ### 용어집 고치기
 
@@ -251,7 +264,7 @@ main.py                   번역 프로그램 실행
 screen_translator/        번역 프로그램 본체
   app.py                  각 부분을 연결하고 시작 · 종료
   capture/                게임 창 찾기, 화면 캡처, 끊기면 다시 시작
-  recognition/            대사 화면 판정, 새 대사 감지, 같은 대사 비교
+  recognition/            대사 · 메뉴 화면 판정, 새 대사 감지, 같은 대사 비교
   pipeline/               캡처 → 대기 → 번역 → 표시의 흐름, 서버 복구
   display/                번역 창
   control/                단축키
@@ -267,6 +280,7 @@ tools/
   record.py, replay.py    플레이 녹화, 재생 시험
   recording/              녹화 저장 · 읽기
   check_glossary.py       용어집 확인
+  check_screens.py        메뉴 · 아이템 화면 정의 확인
   check_review.py         평가 · 재번역 품질 확인
   show_records.py         응답 시간 보기, 텍스트 기록 다시 만들기
 config/settings.yaml      번역 프로그램 설정
@@ -294,4 +308,5 @@ aidlc-docs/               요구사항 · 설계 · 결정 기록 (아래 참고
 | `aidlc-docs/construction/core-pipeline/` | U1 의 설계, 코드 요약, 실제 게임 확인 결과 |
 | `aidlc-docs/construction/translation-quality/` | U2 의 설계, 코드 요약, 번역 확인 결과 |
 | `aidlc-docs/construction/control-storage/` | U3 의 설계, 코드 요약 |
+| `aidlc-docs/construction/menu-item-screens/` | U4 의 설계, 코드 요약, 화면 번역 확인 결과 |
 | [aidlc-docs/audit.md](aidlc-docs/audit.md) | 단계별 요청 · 승인 기록 |

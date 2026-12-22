@@ -12,8 +12,10 @@ from screen_translator.pipeline.capture_stage import CaptureStage
 from screen_translator.pipeline.jobs import Trigger
 from screen_translator.pipeline.last_dialogue import LastDialogue
 from screen_translator.pipeline.slots import JobSlots
-from tests.fakes import FakeFrameSource
+from tests.fakes import FakeClock, FakeFrameSource
+from tests.panels import BLUE, HELP, ITEMS, panel_screen
 from tests.screens import SPEC, screen
+from tests.test_shape import box_screen
 
 
 class Watcher:
@@ -303,3 +305,127 @@ def test_changed_rules_start_over_and_recapture_runs_on_this_thread():
     stage.configure(spec=replace(SPEC, min_text_ratio=0.002))
     play(stage, source, [HELLO] * 3, 2.0)
     assert slots.take(0) is not None  # 판정 값이 바뀌면 새로 시작
+
+
+# ------------------------------------------------------- 정보 화면 (U4)
+
+
+def make_panels(auto=True):
+    source, slots, clock = FakeFrameSource(), JobSlots(), FakeClock()
+    return CaptureStage(source, slots, spec=SPEC, panels=(HELP, ITEMS), auto=auto, clock=clock), source, slots, clock
+
+
+MENU, MENU2 = panel_screen("ITEM 1"), panel_screen("ITEM 7")
+
+
+def test_menu_is_requested_when_it_stays_and_again_when_the_selection_moves():
+    stage, source, slots, clock = make_panels()
+    play(stage, source, [MENU] * 4, 1.0)
+    assert slots.take(0) is None
+    clock.now = 1.45
+    stage.step(0)
+    assert slots.take(0) is None
+    clock.now = 1.5  # 새 화면이 오지 않아도 시간이 지나면 요청 (BR-U4-17)
+    stage.step(0)
+    job = slots.take(0)
+    assert (job.trigger, job.screen_type, job.panel, job.started_at) == (Trigger.AUTO, "menu", "도움말", 1.0)
+    assert job.handler_key == "panel:도움말" and not job.on_dialogue and not job.partial and job.dialogue_id < 0
+    play(stage, source, [MENU2] * 7, 2.0)
+    moved = slots.take(0)
+    assert moved.dialogue_id == job.dialogue_id and moved.started_at == 2.0
+    clock.now = 9.0
+    stage.step(0)
+    assert slots.take(0) is None
+
+
+def test_menu_is_not_a_dialogue_and_the_dialogue_below_is_not_requested_again():
+    stage, source, slots, clock = make_panels()
+    play(stage, source, [HELLO] * 2, 1.0)
+    dialogue = slots.take(0)
+    # 대사 화면 위에 메뉴가 뜸: 대사 글자와 아이콘이 남아 있어도 메뉴로 본다 (BR-U4-03)
+    over = panel_screen("ITEM 1", base=HELLO)
+    play(stage, source, [over] * 7, 2.0)
+    assert slots.take(0).panel == "도움말" and slots.take(0) is None
+    play(stage, source, [HELLO] * 4, 3.0)
+    assert slots.take(0) is None  # 닫고 같은 대사로 돌아옴 (BR-U4-16)
+    play(stage, source, [screen("~~~~~~~~", icon=True)] * 2, 4.0)
+    assert slots.take(0).dialogue_id not in (None, dialogue.dialogue_id)
+    play(stage, source, [over] * 7, 5.0)
+    assert slots.take(0).panel == "도움말"  # 그사이 대사를 번역했으면 다시 (BR-U4-13)
+
+
+def test_unregistered_screen_is_never_translated_automatically():
+    stage, source, slots, clock = make_panels()
+    other = panel_screen("ITEM 1", side=(200, 30, 200))
+    play(stage, source, [other] * 8, 1.0)
+    clock.now = 9.0
+    stage.step(0)
+    assert slots.take(0) is None
+
+
+@pytest.mark.parametrize("auto", [True, False])
+def test_hotkey_chooses_by_the_screen(auto):
+    stage, source, slots, clock = make_panels(auto)
+
+    def pressed(image, at):
+        play(stage, source, [image], at)
+        press(stage)
+        return slots.take(0)
+
+    menu = pressed(MENU, 1.0)
+    assert (menu.trigger, menu.screen_type, menu.panel, menu.on_dialogue) == (Trigger.MANUAL, "menu", "도움말", False)
+    play(stage, source, [MENU] * 7, 1.1)
+    assert slots.take(0) is None  # 방금 번역한 것을 자동으로 다시 요청하지 않음
+    assert pressed(panel_screen("GIFT", side=BLUE), 2.0).screen_type == "item"
+    dialogue = pressed(HELLO, 3.0)
+    assert (dialogue.screen_type, dialogue.panel) == ("dialogue", "")
+    appearing = pressed(box_screen("HEL"), 4.0)
+    assert (appearing.screen_type, appearing.partial) == ("dialogue", True)  # 이름 띠가 보임 (BR-U4-22)
+    typing = pressed(screen("HEL"), 5.0)
+    assert (typing.screen_type, typing.partial, typing.on_dialogue) == ("unknown", True, False)
+    assert typing.dialogue_id > 0  # 다 나타나면 자동 번역이 같은 줄을 바꾼다 (BR-U4-24)
+    blank = pressed(screen(), 6.0)
+    assert (blank.screen_type, blank.dialogue_id) == ("unknown", None)
+    assert pressed(MENU, 7.0).dialogue_id != menu.dialogue_id
+
+
+def test_failed_and_dropped_menus_are_requested_again_after_moving():
+    stage, source, slots, clock = make_panels()
+    play(stage, source, [MENU] * 7, 1.0)
+    stage.notify_failed(slots.take(0).dialogue_id)
+    play(stage, source, [MENU] * 7, 2.0)
+    assert slots.take(0) is None
+    play(stage, source, [screen()], 3.0)
+    play(stage, source, [MENU] * 7, 4.0)
+    waiting = slots.take(0)
+    assert waiting is not None
+    play(stage, source, [MENU2] * 7, 5.0)  # 기다리는 작업을 다음 대사가 밀어냄
+    play(stage, source, [HELLO] * 2, 6.0)
+    assert slots.take(0).screen_type == "dialogue"
+    play(stage, source, [MENU2] * 7, 7.0)
+    assert slots.take(0).panel == "도움말"
+
+
+def test_turning_on_and_new_definitions_start_from_the_shown_menu():
+    stage, source, slots, clock = make_panels(auto=False)
+    play(stage, source, [MENU] * 3, 1.0)
+    clock.now = 9.0
+    stage.step(0)
+    assert slots.take(0) is None
+    stage.set_auto(True)
+    stage.step(0)
+    stage.step(0)
+    assert slots.take(0).panel == "도움말"
+    stage.configure(panels=(replace(HELP, name="새 이름"),))
+    play(stage, source, [MENU] * 7, 10.0)
+    assert slots.take(0).panel == "새 이름"
+
+
+def test_improve_keeps_the_panel_of_its_target():
+    stage, source, slots, _ = make_panels()
+    play(stage, source, [MENU] * 7, 1.0)
+    job = slots.take(0)
+    target = LastDialogue(3, job.frame, None, screen_type="menu", panel="도움말", dialogue_id=job.dialogue_id)
+    stage.request_improve(5.0, target)
+    stage.step(0)
+    assert slots.take(0).handler_key == "panel:도움말"

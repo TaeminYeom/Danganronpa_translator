@@ -1,4 +1,4 @@
-"""C04 ScreenClassifier 첫 버전: 대사 화면인지만 가린다 (BR-U1-13). 메뉴 · 아이템 구분은 U4."""
+"""C04 ScreenClassifier: 대사 화면인지 가린다 (BR-U1-13). 메뉴 · 아이템 · 증거품은 `panels.py` 가 먼저 가린다."""
 
 from __future__ import annotations
 

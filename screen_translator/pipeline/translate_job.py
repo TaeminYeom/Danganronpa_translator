@@ -12,17 +12,21 @@ from typing import Callable
 import numpy as np
 from PIL import Image
 
+from screen_translator.config.models import PanelSpec
 from screen_translator.config.runtime import RuntimeConfig
 from screen_translator.glossary.text import compact
 from screen_translator.handlers.dialogue import DialogueHandler
 from screen_translator.handlers.image_ops import PreparedImage
+from screen_translator.handlers.panel import PanelHandler, UnknownHandler
 from screen_translator.handlers.parsing import ParseError, TranslationResult
 from screen_translator.handlers.prompt import text_was_dropped
 from screen_translator.handlers.registry import HandlerRegistry, ScreenHandler
 from screen_translator.pipeline.jobs import ErrorKind, OutcomeKind, TranslationJob, TranslationOutcome, Trigger
 from screen_translator.pipeline.last_dialogue import LastDialogue
 from screen_translator.pipeline.result_processor import ResultProcessor
-from screen_translator.recognition.shape import DialogueShape, ShapeReader
+from screen_translator.recognition.classifier import DIALOGUE
+from screen_translator.recognition.panels import PanelReader
+from screen_translator.recognition.shape import PANEL, DialogueShape, ShapeReader
 from screen_translator.review.prompts import fit_reword_task, fix_task, improve_task
 from screen_translator.review.reviewer import check_rules, review
 from screen_translator.storage.records import CacheEntry, basis_of
@@ -61,19 +65,41 @@ class RequestSetup:
         dialogue = DialogueHandler(profile.translate_region, profile.scale, instruction=profile.instruction)
         self.registry = HandlerRegistry()
         self.registry.register(dialogue)
+        self.registry.register(UnknownHandler(dialogue))
         conditions = (profile.translate_region, profile.scale, dialogue.instruction)
         self.request_id = hashlib.sha256(repr(conditions).encode()).hexdigest()[:16]
         screen = profile.dialogue_screen
         self._shapes = ShapeReader(screen) if screen.can_compare_speaker else None
+        self._panels: dict[str, PanelSpec] = {}
+        self._panel_ids: dict[str, str] = {}
+        for spec in profile.panels:
+            handler, key = PanelHandler(dialogue, spec), f"{PANEL}{spec.name}"
+            self.registry.register(handler, key)
+            self._panels[key] = spec
+            # 화면 정의를 고치면 그 화면만 새로 번역한다 (PU4-C2)
+            values = (self.request_id, handler.region, handler.scale, handler.task)
+            self._panel_ids[key] = hashlib.sha256(repr(values).encode()).hexdigest()[:16]
+
+    def request_id_of(self, shape: DialogueShape) -> str:
+        """이 모양의 화면을 번역하는 조건. 대사의 값은 U3 과 같다."""
+        return self._panel_ids.get(shape.layout, self.request_id)
 
     def shape(self, image: np.ndarray) -> DialogueShape | None:
         """대사 모양. 이름 위치가 프로필에 없거나 글자가 없으면 None (캐시를 쓰지 않음)."""
         shape = self._shapes.read(image) if self._shapes else None
         return shape if shape is not None and shape.text_pixels else None
 
+    def shape_of(self, job: TranslationJob) -> DialogueShape | None:
+        """캐시에서 찾을 모양. 모르는 화면과 나타나는 중인 대사는 None."""
+        if job.panel:
+            spec = self._panels.get(job.handler_key)
+            shape = PanelReader.shape(job.frame.image, spec) if spec else None
+            return shape if shape is not None and shape.text_pixels else None
+        return self.shape(job.frame.image) if job.on_dialogue and not job.partial else None
+
     def warm_up_messages(self) -> list[ChatMessage]:
         """모델 준비 요청. 지시문 · 용어집 · 이미지 크기는 실제 번역과 같게 한다 (BR-U3-30)."""
-        handler = self.registry.get("dialogue")
+        handler = self.registry.get(DIALOGUE)
         blank = Image.new("RGB", self.config.profile.capture_target.base_size)
         return handler.build_messages(handler.crop(blank), self.config.glossary)
 
@@ -102,6 +128,7 @@ class _Work:
     setup: RequestSetup
     handler: ScreenHandler
     prepared: PreparedImage
+    options: GenerationOptions
     context: tuple[ContextEntry, ...] = ()
     retried: bool = False  # 형식 오류의 재요청을 이미 씀. 작업 1건에 1회 (BR-U3-69)
     text_dropped: bool = False
@@ -138,12 +165,14 @@ class JobTranslator:
         work: _Work | None = None
         try:
             if job.trigger is not Trigger.IMPROVE:
-                context = tuple(self._context.recent(job.dialogue_id))
-                shape = setup.shape(job.frame.image) if job.on_dialogue and not job.partial else None
+                is_dialogue = job.screen_type == DIALOGUE
+                context = tuple(self._context.recent(job.dialogue_id)) if is_dialogue else ()
+                shape = setup.shape_of(job)
                 if job.trigger is Trigger.AUTO and (hit := self._cached(shape, setup)):
                     return self._finish(job, setup, hit, context=context, shape=shape, from_cache=True)
-            handler = setup.registry.get(job.screen_type)
-            work = _Work(job, setup, handler, handler.crop(Image.fromarray(job.frame.image)))
+            handler = setup.registry.get(job.handler_key)
+            options = setup.config.options if handler.screen_type == DIALOGUE else setup.config.panel_options
+            work = _Work(job, setup, handler, handler.crop(Image.fromarray(job.frame.image)), options)
             self._on_request()
             if job.trigger is Trigger.IMPROVE:
                 return self._improve(work)
@@ -180,12 +209,12 @@ class JobTranslator:
         found = self._store.find(setup.config.profile_id, shape)
         if len(found) != 1:  # 둘 이상이면 어느 것인지 알 수 없다 (BR-U3-13)
             return None
-        return found[0].result if self._basis(found[0].result, setup) == found[0].basis else None
+        return found[0].result if self._basis(found[0].result, setup, shape) == found[0].basis else None
 
     @staticmethod
-    def _basis(result: TranslationResult, setup: RequestSetup):
+    def _basis(result: TranslationResult, setup: RequestSetup, shape: DialogueShape):
         config = setup.config
-        return basis_of(result, config.glossary, config.settings.server.model, setup.request_id)
+        return basis_of(result, config.glossary, config.settings.server.model, setup.request_id_of(shape))
 
     # ---------------------------------------------------------------- 요청
 
@@ -203,7 +232,7 @@ class JobTranslator:
         while True:
             text: str | None = None
             try:
-                text = self._send(work, task, work.context, options or work.setup.config.options)
+                text = self._send(work, task, work.context, options or work.options)
                 return work.handler.parse(text, allow_empty=allow_empty)
             except (ParseError, ModelGenerationError) as exc:
                 kind = ErrorKind.FORMAT if isinstance(exc, ParseError) else ErrorKind.GENERATION
@@ -236,7 +265,7 @@ class JobTranslator:
             return result
 
         def ask(task: str) -> str:
-            return self._send(work, task, (), config.options)
+            return self._send(work, task, (), work.options)
 
         while work.retry_count < settings.max_retries:
             verdict = review(result, config.glossary, ask)
@@ -261,11 +290,11 @@ class JobTranslator:
         work.context = target.context
         reasons = check_rules(target.result, config.glossary)
         work.reasons += reasons
-        options = config.options
+        options = work.options
         if target.presses == 0:
             task = improve_task(target.result.translation, reasons)
         else:
-            task = fit_reword_task(target.translations, reasons, work.handler.prompt.prefix(config.glossary))
+            task = fit_reword_task(target.translations, reasons, work.handler.prefix(config.glossary))
             if options.temperature is not None:
                 options = replace(options, temperature=REWORD_TEMPERATURE)
         result = self._request(work, task, options)
@@ -287,7 +316,7 @@ class JobTranslator:
             translations=target.translations if unchanged else (*target.translations, result.translation),
         )
         store = target.shape is not None and not unchanged and not work.text_dropped
-        cache = CacheEntry(target.shape, result, self._basis(result, work.setup)) if store else None
+        cache = CacheEntry(target.shape, result, self._basis(result, work.setup, target.shape)) if store else None
         return JobResult(outcome, cache, last)
 
     # ------------------------------------------------------------ 결과 처리
@@ -320,6 +349,7 @@ class JobTranslator:
             frame=job.frame,
             result=result,
             screen_type=job.screen_type,
+            panel=job.panel,
             dialogue_id=job.dialogue_id,
             partial=job.partial,
             translations=(result.translation,),
@@ -328,5 +358,5 @@ class JobTranslator:
             in_context=kept and job.dialogue_id is not None,
         )
         store = shape is not None and not from_cache and not dropped
-        cache = CacheEntry(shape, result, self._basis(result, setup)) if store else None
+        cache = CacheEntry(shape, result, self._basis(result, setup, shape)) if store else None
         return JobResult(outcome, cache, last)

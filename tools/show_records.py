@@ -26,7 +26,7 @@ if str(ROOT) not in sys.path:
 from screen_translator.config.store import ConfigError, ConfigStore, ProfileNotFound  # noqa: E402
 from screen_translator.glossary.loader import open_glossary  # noqa: E402
 from screen_translator.single_instance import SingleInstance  # noqa: E402
-from screen_translator.storage.records import TRIGGER_NAMES, WITHIN_S, LatencyStats  # noqa: E402
+from screen_translator.storage.records import DIALOGUE, TRIGGER_NAMES, WITHIN_S, LatencyStats  # noqa: E402
 from screen_translator.storage.store import TranslationStore, latency  # noqa: E402
 from screen_translator.storage.text_files import TextFiles  # noqa: E402
 
@@ -97,15 +97,22 @@ def main(
         with closing(TranslationStore.open_to_read(path)) as store:
             if args.rebuild_text:
                 return rebuild(store, args.profile, root, make_instance())
-            found = latency(store.records(args.profile, args.since))
+            records = list(store.records(args.profile, args.since))
     except (sqlite3.Error, OSError) as exc:
         print(f"번역 기록을 읽거나 쓸 수 없습니다: {exc}", file=sys.stderr)
         return FAILED
-    if not found:
+    if not records:
         print(f"'{args.profile}' 의 기록이 없습니다" + (f" ({args.since:%Y-%m-%d %H:%M} 부터)" if args.since else ""))
         return EMPTY
-    for trigger, stats in found.items():
-        print(describe(trigger, stats))
+    # 3초 목표는 대사에만 적용하므로 나눠 보여 준다 (BR-U4-43)
+    for title, group in (
+        ("대사", [r for r in records if r.screen_type == DIALOGUE]),
+        ("메뉴 · 아이템 · 증거품", [r for r in records if r.screen_type != DIALOGUE]),
+    ):
+        if group:
+            print(f"[{title}]")
+        for trigger, stats in latency(group).items():
+            print(describe(trigger, stats))
     return DONE
 
 

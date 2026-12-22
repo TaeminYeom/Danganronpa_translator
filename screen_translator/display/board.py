@@ -38,6 +38,7 @@ class DisplayLine:
     source: str = ""
     dialogue_id: int | None = None
     error_kind: ErrorKind | None = None
+    screen_type: str = "dialogue"
     line_id: int | None = None  # 수동 재번역이 바꿀 줄을 찾는 번호 (PU3-A2)
 
     @property
@@ -46,8 +47,8 @@ class DisplayLine:
 
     @property
     def speaker_text(self) -> str:
-        """화면에 보일 화자. 모델이 이름을 주지 않았으면 그 사실을 보여 준다 (BR-U1-51)."""
-        return "" if self.failed else self.speaker or UNKNOWN_SPEAKER
+        """화면에 보일 화자. 대사에 이름이 없으면 그 사실을 보여 준다 (BR-U1-51). 정보 화면에는 없다."""
+        return "" if self.failed or self.screen_type != "dialogue" else self.speaker or UNKNOWN_SPEAKER
 
 
 @dataclass(frozen=True)
@@ -187,6 +188,7 @@ class DisplayBoard:
             speaker=result.speaker_translation or result.speaker_source,
             source=result.source,
             dialogue_id=outcome.job.dialogue_id,
+            screen_type=outcome.screen_type,
             line_id=outcome.line_id,
         )
         if improve:

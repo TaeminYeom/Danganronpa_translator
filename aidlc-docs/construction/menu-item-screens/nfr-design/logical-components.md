@@ -10,7 +10,7 @@
 | `pipeline/capture_stage.py` | 정보 화면 → 대사 순서의 판정, `F9` 의 순서 | 고침 |
 | `pipeline/translate_job.py`, `jobs.py`, `last_dialogue.py`, `worker.py` | 화면 종류별 처리기 · 캐시 · 최대 출력, 기록의 종류 | 고침 |
 | `display/board.py` | 화자 줄 없는 줄 | 고침 |
-| `storage/store.py`, `text_files.py`, `tools/show_records.py` | 응답 시간을 대사와 정보 화면으로 나눔, 텍스트 기록의 종류 | 고침 |
+| `storage/records.py`, `text_files.py`, `tools/show_records.py` | 응답 시간을 대사와 정보 화면으로 나눔, 텍스트 기록의 종류 | 고침 |
 | `app.py` | 새 정의 연결, 저장하면 바로 적용 | 고침 |
 | `tools/check_screens.py` | 저장된 화면이 맞게 가려지는지, 자리의 색, 번역 미리 보기 | 새로 |
 

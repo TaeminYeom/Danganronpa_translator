@@ -66,6 +66,10 @@ class DialogueHandler:
         """용어집이 없을 때의 요청 글."""
         return self.prompt.prefix()
 
+    def prefix(self, glossary: Glossary | None = None) -> str:
+        """이미지마다 달라지는 것 앞까지의 글."""
+        return self.prompt.prefix(glossary)
+
     def crop(self, image: Image.Image) -> PreparedImage:
         """영역 자르기 → 축소 → PNG."""
         return prepare(image, self.region, self.scale, self.png_level)

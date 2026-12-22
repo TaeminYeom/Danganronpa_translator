@@ -70,7 +70,7 @@
 | `build_messages(frame: Frame, glossary: Glossary \| None, context: list[ContextEntry]) -> list[ChatMessage]` | 이미지 · 용어집 · 문맥 → 메시지 | 요청 구성 |
 | `parse(response: ModelResponse) -> TranslationResult` | 응답 → 결과 (실패 시 `ParseError`) | 형식 검증 · 변환 |
 | `shape(frame: Frame) -> DialogueShape` | 화면 → 대사 · 화자 모양 | 캐시 조회용. 똑같은 키가 아니라 차이로 비교 (U3 Functional Design 에서 `cache_key` 를 바꿈) |
-| `HandlerRegistry.get(screen_type: ScreenType) -> ScreenHandler` | 종류 → 처리기 | 처리기 찾기 (`unknown` → UnknownHandler) |
+| `HandlerRegistry.get(key: str) -> ScreenHandler` | 종류 또는 `panel:<화면 이름>` → 처리기 | 처리기 찾기. 없으면 UnknownHandler (U4 에서 확정) |
 | `HandlerRegistry.register(handler: ScreenHandler) -> None` | 처리기 → - | 처리기 등록 (2차 · 3차 확장) |
 
 ## C06 Glossary

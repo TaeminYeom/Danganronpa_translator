@@ -3,7 +3,7 @@
 # 게임별 값 (캡처 대상, 영역, 지시문) 은 profiles/<이름>/profile.yaml
 
 server:
-  base_url: http://127.0.0.1:11501/v1   # 로컬 Ollama. 외부 주소로 바꾸면 화면 이미지, 대사, 용어집이 외부로 전송됨
+  base_url: http://127.0.0.1:11501/v1   # 로컬 Ollama. 외부 주소로 바꾸면 화면 이미지 (전체일 수 있음), 대사, 용어집이 외부로 전송됨
   model: gemma4:26b
   api_key_env: null           # 외부 서버일 때 API 키가 든 환경 변수 이름. 키 값을 여기에 적지 말 것
   timeout_s: 10               # 번역 요청 제한 시간 (초)
@@ -12,6 +12,7 @@ server:
 
 generation:
   max_tokens: 512
+  panel_max_tokens: 1536      # 메뉴 · 도움말 · 아이템 · 증거품 화면의 최대 출력. 글이 길어 따로 둠
   temperature: 0.1
   reasoning_effort: none
 

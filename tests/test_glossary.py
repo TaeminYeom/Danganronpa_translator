@@ -100,3 +100,14 @@ def test_contains_is_exact_word_only():
     assert GLOSSARY.contains("修学旅行") and GLOSSARY.contains("修学 旅行")
     assert GLOSSARY.contains("クズリュウ")  # 누구인지 몰라도 아는 이름
     assert not GLOSSARY.contains("修学旅行委員")
+
+
+@pytest.mark.parametrize(
+    "text, found",
+    [("クロは誰だ", True), ("「クロ」", True), ("犯人のクロ", True), ("バックログを開く", False), ("クローン", False), ("マクロ", False)],
+)
+def test_two_letter_katakana_is_not_found_inside_a_longer_word(text, found):
+    """BR-U2-32: 도움말의 `バックログ` 를 `クロ` 로 보지 않는다."""
+    glossary = Glossary([GlossaryEntry("term", "クロ", "검정"), GlossaryEntry("person", "モノクマ", "모노쿠마")])
+    assert bool(glossary.terms_in(text)) == found
+    assert glossary.terms_in("モノクマロック") == [("モノクマ", "모노쿠마")]

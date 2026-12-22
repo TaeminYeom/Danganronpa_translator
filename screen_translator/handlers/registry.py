@@ -1,4 +1,4 @@
-"""화면 처리기 인터페이스와 등록부 (C05). 화면 종류가 늘면 처리기를 추가한다 (U4 · U6)."""
+"""화면 처리기 인터페이스와 등록부 (C05). 화면 종류가 늘면 처리기를 추가한다."""
 
 from __future__ import annotations
 
@@ -9,7 +9,6 @@ from PIL import Image
 from screen_translator.glossary.glossary import Glossary
 from screen_translator.handlers.image_ops import PreparedImage
 from screen_translator.handlers.parsing import TranslationResult
-from screen_translator.handlers.prompt import PromptBuilder
 from screen_translator.translation.context import ContextEntry
 from screen_translator.translation.model_client import ChatMessage, ModelResponse
 
@@ -19,7 +18,7 @@ class ScreenHandler(Protocol):
 
     def crop(self, image: Image.Image) -> PreparedImage: ...
 
-    prompt: PromptBuilder
+    def prefix(self, glossary: Glossary | None = None) -> str: ...
 
     def build_messages(
         self,
@@ -37,9 +36,10 @@ class HandlerRegistry:
     def __init__(self) -> None:
         self._handlers: dict[str, ScreenHandler] = {}
 
-    def register(self, handler: ScreenHandler) -> None:
-        self._handlers[handler.screen_type] = handler
+    def register(self, handler: ScreenHandler, key: str | None = None) -> None:
+        """key: 정보 화면은 화면마다 처리기가 달라 `panel:<이름>` 을 쓴다. 없으면 화면 종류."""
+        self._handlers[key or handler.screen_type] = handler
 
-    def get(self, screen_type: str) -> ScreenHandler:
-        """처리기를 찾는다. U4 전까지는 어떤 화면이든 대사 처리기로 번역한다 (BR-U1-14, 수동 번역)."""
-        return self._handlers.get(screen_type) or self._handlers["dialogue"]
+    def get(self, key: str) -> ScreenHandler:
+        """처리기를 찾는다. 없으면 모르는 화면으로 번역한다 (PU4-R1)."""
+        return self._handlers.get(key) or self._handlers.get("unknown") or self._handlers["dialogue"]

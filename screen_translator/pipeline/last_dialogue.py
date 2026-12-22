@@ -21,6 +21,7 @@ class LastDialogue:
     frame: Frame
     result: TranslationResult  # 모델이 준 그대로의 결과
     screen_type: str = "dialogue"
+    panel: str = ""
     dialogue_id: int | None = None
     partial: bool = False
     translations: tuple[str, ...] = ()  # 지금까지 나온 번역. 마지막이 지금 것

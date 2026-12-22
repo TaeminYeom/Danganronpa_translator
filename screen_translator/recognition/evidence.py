@@ -65,6 +65,10 @@ class ScreenEvidenceReader:
             signature=signature,
         )
 
+    def name_box_visible(self, image: np.ndarray) -> bool:
+        """대사창형의 이름 띠가 보이는가. 대사가 나타나는 중에도 보인다."""
+        return self._spec.speaker_box is not None and self._visible(image, self._spec.speaker_box)
+
     def text(self, image: np.ndarray) -> TextSignature:
         return TextSignature(text_mask(image, self._spec.text_area))
 

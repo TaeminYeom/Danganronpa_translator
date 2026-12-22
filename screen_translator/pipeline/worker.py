@@ -216,7 +216,7 @@ class TranslationWorker:
         return LogRecord(
             finished_at=finished_at,
             profile=config.profile_id,
-            screen_type=job.screen_type,
+            screen_type=outcome.screen_type,
             trigger=_TRIGGERS[job.trigger],
             status=(outcome.error_kind or ErrorKind.INTERNAL).value if failed else OK,
             elapsed_s=outcome.elapsed_s,

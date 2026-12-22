@@ -15,7 +15,7 @@ import yaml
 
 from screen_translator.glossary.candidates import Candidate, CandidateKind
 from screen_translator.glossary.glossary import PERSON, TERM, Glossary
-from screen_translator.storage.records import OK, TRIGGER_NAMES, LogRecord, SaveRequest
+from screen_translator.storage.records import DIALOGUE, OK, SCREEN_NAMES, TRIGGER_NAMES, LogRecord, SaveRequest
 from screen_translator.storage.store import TranslationStore
 
 log = logging.getLogger(__name__)
@@ -42,7 +42,10 @@ def format_record(record: LogRecord) -> str:
     lines = [head + (f" ({', '.join(notes)})" if notes else "")]
     if record.status != OK:
         return "\n".join([*lines, f"  번역 실패 ({record.status})", "", ""])
-    lines += [record.speaker or record.speaker_source or "(화자 미확인)"]
+    if record.screen_type == DIALOGUE:
+        lines += [record.speaker or record.speaker_source or "(화자 미확인)"]
+    else:
+        lines += [f"({SCREEN_NAMES.get(record.screen_type, record.screen_type)})"]
     lines += [*_indented(record.source), *_indented(record.translation)]
     lines += [f"  ! 용어집과 다름: {m.source} = {m.expected}" for m in record.mismatches]
     lines += [f"  ! 재번역 이유: {reason}" for reason in record.review_reasons]

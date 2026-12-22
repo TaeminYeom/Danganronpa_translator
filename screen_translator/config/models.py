@@ -20,6 +20,7 @@ class ServerSettings:
 @dataclass(frozen=True)
 class GenerationSettings:
     max_tokens: int = 512
+    panel_max_tokens: int = 1536  # 정보 화면 (메뉴 · 도움말 등) 은 글이 길다
     temperature: float | None = 0.1
     reasoning_effort: str | None = "none"
 
@@ -148,6 +149,33 @@ class DialogueScreenSpec:
 
 
 @dataclass(frozen=True)
+class ColorMark:
+    """화면을 알아보는 특징 1개: 이 자리가 거의 이 색으로 칠해져 있다 (BR-U4-02)."""
+
+    area: RegionSpec
+    color: tuple[int, int, int]  # 빨강 · 초록 · 파랑
+    tolerance: int = 16  # 채널마다 허용하는 차이
+    min_ratio: float = 0.9
+
+
+PANEL_TYPES = ("menu", "item", "evidence")
+
+
+@dataclass(frozen=True)
+class PanelSpec:
+    """정보 화면 (메뉴 · 아이템 · 증거품) 1개의 정의 (U4 domain-entities.md 2장)."""
+
+    name: str
+    type: str  # PANEL_TYPES 가운데 하나
+    marks: tuple[ColorMark, ...]  # 모두 맞아야 이 화면
+    region: Region  # 모델에 보낼 영역
+    text_area: RegionSpec  # 글자가 바뀌었는지 볼 영역
+    note: str = ""
+    stable_s: float = 0.5
+    scale: float | None = None  # None = 프로필의 scale
+
+
+@dataclass(frozen=True)
 class Profile:
     """게임별 값. 엔진 코드에는 게임 이름이나 좌표를 두지 않는다 (BR-U1-05)."""
 
@@ -158,3 +186,4 @@ class Profile:
     dialogue_screen: DialogueScreenSpec
     scale: float = 1.0
     glossary_path: str | None = None
+    panels: tuple[PanelSpec, ...] = ()
