@@ -1773,3 +1773,348 @@ Win+D였는데 네가 말한대로 다른 창 뒤로 가려졌나보다."
 **Context**: CONSTRUCTION - Code Generation (core-pipeline), Part 2 Step 13 보류
 
 ---
+
+## Code Generation (core-pipeline) - Step 17 완료 (Step 13 ~ 16 보류)
+**Timestamp**: 2026-12-22T05:17:20Z
+**User Input**: (hook 기록 2026-12-22T05:17:20Z)
+**AI Response**: "커밋 92bb7e1 (설계 문서), 6624fb6 (코드). Step 17: README 에 실행 방법 · 설정 · GPU 메모리 비우기 · 녹화 추가, code-summary.md 에 파일 목록과 전체 점검 결과 (시험 413 통과 · 1 건너뜀, 새 가상 환경 설치 확인) 추가. Step 16 뒤에 두 문서를 한 번 더 고침"
+**Context**: CONSTRUCTION - Code Generation (core-pipeline), Step 1 ~ 12 · 17 완료, Step 13 ~ 16 보류, 완료 승인은 받지 않음
+
+---
+
+## Functional Design (translation-quality) - 계획과 질문 작성
+**Timestamp**: 2026-12-22T05:17:20Z
+**User Input**: (hook 기록 2026-12-22T05:17:20Z)
+**AI Response**: "plans/translation-quality-functional-design-plan.md 작성. 저장된 대사 화면 40장으로 용어집 · 직전 대사를 넣은 요청을 먼저 확인하고, 기본안 14개와 질문 6개 (초안 범위와 스포일러, 표기 기준, 말투, 호칭, 후보 범위, 기본안 확인) 를 적음. 답변 대기"
+**Context**: CONSTRUCTION - Functional Design (translation-quality), 질문 답변 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T05:30:15Z
+**User Input**: "완료"
+**Context**: CONSTRUCTION - Functional Design (translation-quality) · UserPromptSubmit hook
+
+---
+
+
+## Functional Design (translation-quality) - 답변 수집, 산출물 작성
+**Timestamp**: 2026-12-22T05:30:15Z
+**User Input**: (hook 기록 2026-12-22T05:30:15Z)
+**AI Response**: "답변: Q1 A (이야기 전체), Q2 A (널리 쓰는 표기), Q3 B (말투가 특이한 인물만), Q4 A (호칭 살림), Q5 A (『』 와 “ ” 모두), Q6 A (기본안 그대로). 모호한 답변 없음. domain-entities.md, business-rules.md, business-logic-model.md 작성. 요구사항 FR-09 · FR-11, 스토리 AC-09-5 · AC-10-4 추가와 AC-14-1 변경, components · component-methods · services 맞춤. 승인 요청"
+**Context**: CONSTRUCTION - Functional Design (translation-quality), 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T05:43:45Z
+**User Input**: "용어집 일단 내 승인 없어도 써 봐. 나중에 수정할테니"
+**Context**: CONSTRUCTION - Functional Design (translation-quality) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T05:45:06Z
+**User Input**: "용어를 찾고 있는 거라면 나무위키 혹시 볼 수 있니?"
+**Context**: CONSTRUCTION - Functional Design (translation-quality) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T05:45:48Z
+**User Input**: "다른 공개 자료로 용어집 초안 먼저 써 줘"
+**Context**: CONSTRUCTION - Functional Design (translation-quality) · UserPromptSubmit hook
+
+---
+
+
+## Functional Design (translation-quality) - 변경 요청: 용어집을 검토 전에도 사용, 초안 먼저 작성
+**Timestamp**: 2026-12-22T05:45:48Z
+**User Input**: (hook 기록 2026-12-22T05:43:45Z, 2026-12-22T05:45:06Z, 2026-12-22T05:45:48Z)
+**AI Response**: "D14 (검토 전 초안은 쓰지 않음) 철회. BR-U2-02 · 05 · 63 · 67, FR-10, AC-10-3, unit-of-work.md U2 완료 기준을 맞춤. 사용자 요청으로 Code Generation 산출물인 profiles/sdr2/glossary.yaml 초안을 먼저 작성: 공개 자료 (게임메카 기사, 한국어 · 일본어 위키백과 등) 로 확인하고, 한국어 표기를 확인하지 못한 항목은 '미확인' 으로 적음. 나무위키는 자동 접근을 거부해 (403) 쓰지 않음. 저장된 대사 화면 40장으로 확인. 기능 설계 승인은 아직 받지 않음"
+**Context**: CONSTRUCTION - Functional Design (translation-quality), 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T06:14:28Z
+**User Input**: "용어집을 포함한 번역 프롬프트 보여줘"
+**Context**: CONSTRUCTION - Functional Design (translation-quality) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T06:17:04Z
+**User Input**: "프롬프트 길이가 꽤 늘었는데 속도는 문제없니?"
+**Context**: CONSTRUCTION - Functional Design (translation-quality) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T06:37:57Z
+**User Input**: "승인, NFR Requirements 로 진행"
+**Context**: CONSTRUCTION - Functional Design (translation-quality) · UserPromptSubmit hook
+
+---
+
+
+## Functional Design (translation-quality) - 승인, NFR Requirements 시작
+**Timestamp**: 2026-12-22T06:37:57Z
+**User Input**: (hook 기록 2026-12-22T06:14:28Z, 2026-12-22T06:17:04Z, 2026-12-22T06:37:57Z)
+**AI Response**: "프롬프트 전체와 길이에 따른 속도를 보여 준 뒤 기능 설계 승인받음. plans/translation-quality-nfr-requirements-plan.md 작성 (기본안 12개, 질문 3개). 확인 중 발견: 요청이 문맥 한도 (8,192) 에 가까워지면 Ollama 가 오류 없이 글 전체를 버림 → 요청 길이 한도와 감지를 기본안 N3 · N4 에 넣음. 답변 대기"
+**Context**: CONSTRUCTION - NFR Requirements (translation-quality), 질문 답변 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T06:45:12Z
+**User Input**: "완료"
+**Context**: CONSTRUCTION - NFR Requirements (translation-quality) · UserPromptSubmit hook
+
+---
+
+
+## NFR Requirements (translation-quality) - 답변 수집, 산출물 작성
+**Timestamp**: 2026-12-22T06:45:12Z
+**User Input**: (hook 기록 2026-12-22T06:45:12Z)
+**AI Response**: "답변: Q1 A (게임을 켠 상태의 속도는 U3 에서 확인), Q2 A (용어집 확인 도구를 만듦), Q3 A (기본안 그대로). 모호한 답변 없음. nfr-requirements.md, tech-stack-decisions.md 작성, 기능 설계의 BR-U2-18 추가와 BR-U2-44 · 46 · 67 맞춤. 승인 요청"
+**Context**: CONSTRUCTION - NFR Requirements (translation-quality), 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T06:47:24Z
+**User Input**: "품질 기준은 어떻게 보는거지?"
+**Context**: CONSTRUCTION - NFR Requirements (translation-quality) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T06:47:59Z
+**User Input**: "응, 기준 고치고 승인, NFR Design 으로 진행"
+**Context**: CONSTRUCTION - NFR Requirements (translation-quality) · UserPromptSubmit hook
+
+---
+
+
+## NFR Requirements (translation-quality) - 품질 기준 변경, 승인, NFR Design 시작
+**Timestamp**: 2026-12-22T06:47:59Z
+**User Input**: (hook 기록 2026-12-22T06:47:24Z, 2026-12-22T06:47:59Z)
+**AI Response**: "품질 기준 (NFR-U2-20, 52) 을 정답 원문이 있는 19장은 정답 원문으로 용어를 검사하도록 고치고 표본의 한계를 적음. 새 기준으로 다시 확인: 화자 40 / 40, 용어 7 / 7. NFR Requirements 승인받음. plans/translation-quality-nfr-design-plan.md 작성 (토큰 어림 계산식 측정, 기본안 12개, 질문 2개). 답변 대기"
+**Context**: CONSTRUCTION - NFR Design (translation-quality), 질문 답변 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T06:52:43Z
+**User Input**: "완료"
+**Context**: CONSTRUCTION - NFR Design (translation-quality) · UserPromptSubmit hook
+
+---
+
+
+## NFR Design (translation-quality) - 답변 수집, 산출물 작성
+**Timestamp**: 2026-12-22T06:52:43Z
+**User Input**: (hook 기록 2026-12-22T06:52:43Z)
+**AI Response**: "답변: Q1 A (글이 버려지면 로그와 상태 줄에 알림), Q2 A (기본안 그대로). 모호한 답변 없음. nfr-design-patterns.md, logical-components.md 작성. 앞 산출물 맞춤: NFR-U2-12, BR-U2-19 추가, component-methods.md · services.md (용어집 읽기, build_messages 인자). 승인 요청"
+**Context**: CONSTRUCTION - NFR Design (translation-quality), 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T06:57:16Z
+**User Input**: "승인, Code Generation 으로 진행"
+**Context**: CONSTRUCTION - NFR Design (translation-quality) · UserPromptSubmit hook
+
+---
+
+
+## NFR Design (translation-quality) - 승인, Code Generation Part 1
+**Timestamp**: 2026-12-22T06:57:16Z
+**User Input**: (hook 기록 2026-12-22T06:57:16Z)
+**AI Response**: "NFR Design 승인받음. plans/translation-quality-code-generation-plan.md 작성 (Step 8개, 사용자가 함께할 단계 없음, 앱 연결은 U3). 계획 승인 요청"
+**Context**: CONSTRUCTION - Code Generation (translation-quality), Part 1 계획 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T06:58:45Z
+**User Input**: "승인, Step 8까지 진행해"
+**Context**: CONSTRUCTION - Code Generation (translation-quality) · UserPromptSubmit hook
+
+---
+
+
+## Code Generation (translation-quality) - 계획 승인, Part 2 시작
+**Timestamp**: 2026-12-22T06:58:45Z
+**User Input**: (hook 기록 2026-12-22T06:58:45Z)
+**AI Response**: "계획 승인받음. Step 1 ~ 8 을 이어서 진행"
+**Context**: CONSTRUCTION - Code Generation (translation-quality), Part 2
+
+---
+
+## Code Generation (translation-quality) - Part 2 Step 1 ~ 8 완료
+**Timestamp**: 2026-12-22T06:58:45Z
+**User Input**: (hook 기록 2026-12-22T06:58:45Z)
+**AI Response**: "용어집 읽기 · 화자 변환 · 불일치 · 후보 · 직전 대사 · 요청 구성 · 결과 처리 · 용어집 확인 도구를 만듦. 전체 시험 537개 통과 · 1개 건너뜀. 저장된 화면 40장 합격 (화자 40 / 40, 용어 7 / 7), 직전 대사 3개를 넣어도 섞임 없음. 프로필 지시문에 호칭 · 말줄임표 안내를 더함. README, code-summary.md 작성. 완료 승인 요청"
+**Context**: CONSTRUCTION - Code Generation (translation-quality), Part 2 완료 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T07:55:03Z
+**User Input**: "승인. 다음 스테이지로"
+**Context**: CONSTRUCTION - Code Generation (translation-quality) · UserPromptSubmit hook
+
+---
+
+
+## Code Generation (translation-quality) - 완료 승인
+**Timestamp**: 2026-12-22T07:55:03Z
+**User Input**: (hook 기록 2026-12-22T07:55:03Z)
+**AI Response**: "완료 승인 기록. U2 translation-quality 완료, 다음 unit U3 control-storage 의 Functional Design 으로 진행"
+**Context**: CONSTRUCTION - Code Generation (translation-quality), 완료 승인
+
+---
+
+## Functional Design (control-storage) - 계획 · 질문 작성
+**Timestamp**: 2026-12-22T07:55:03Z
+**User Input**: (hook 기록 2026-12-22T07:55:03Z)
+**AI Response**: "control-storage-functional-design-plan.md 작성: 기본안 D1 ~ D21, 질문 6개 (용어집 · 모델 변경 뒤의 캐시, 기록 · 후보를 보는 방법, 재번역 판단 방법, 단축키, 플레이 확인 순서, 기본안 확인). 저장된 대사 화면 42장으로 같은 대사를 글자 모양과 화자 이름 모양으로 알아볼 수 있는지 확인. 답변 요청"
+**Context**: CONSTRUCTION - Functional Design (control-storage), 답변 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:03:02Z
+**User Input**: "완료"
+**Context**: CONSTRUCTION - Functional Design (control-storage) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:03:24Z
+**User Input**: "아 하나 수정. 다시 확인"
+**Context**: CONSTRUCTION - Functional Design (control-storage) · UserPromptSubmit hook
+
+---
+
+
+## Functional Design (control-storage) - 답변 확인, 산출물 작성
+**Timestamp**: 2026-12-22T08:03:24Z
+**User Input**: (hook 기록 2026-12-22T08:03:02Z, 2026-12-22T08:03:24Z)
+**AI Response**: "처음 답변 뒤 질문 5 가 B 에서 A 로 수정됨. 최종 답변: 1 A, 2 B, 3 C, 4 A, 5 A, 6 A. 모호하거나 어긋나는 답변 없음. domain-entities.md, business-rules.md (BR-U3-01 ~ 95), business-logic-model.md, frontend-components.md 작성. services.md, component-methods.md, stories.md (AC-15-4, AC-16-4 추가), requirements.md, U2 business-rules.md 맞춤. 승인 요청"
+**Context**: CONSTRUCTION - Functional Design (control-storage), 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:07:55Z
+**User Input**: "재번역 루프 설정이 꺼져있더라도 수동으로 현재 번역을 기반으로 재번역 시키는 기능은 어떨까"
+**Context**: CONSTRUCTION - Functional Design (control-storage) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:08:12Z
+**User Input**: "응, 추가하고 승인, NFR Requirements 로 진행"
+**Context**: CONSTRUCTION - Functional Design (control-storage) · UserPromptSubmit hook
+
+---
+
+
+## Functional Design (control-storage) - 수동 재번역 제안
+**Timestamp**: 2026-12-22T08:07:55Z
+**User Input**: (hook 기록 2026-12-22T08:07:55Z)
+**AI Response**: "추가를 추천하고 동작을 제안함 (Shift+F9, 가장 최근 대사, 이전 번역과 규칙에 걸린 문제를 보냄, 효과는 NFR Requirements 에서 측정). 추가할지 질문"
+**Context**: CONSTRUCTION - Functional Design (control-storage), 승인 대기 중 변경 논의
+
+---
+
+## Functional Design (control-storage) - 변경 반영, 승인
+**Timestamp**: 2026-12-22T08:08:12Z
+**User Input**: (hook 기록 2026-12-22T08:08:12Z)
+**AI Response**: "수동 재번역 추가 (BR-U3-100 ~ 108, AC-13-3, FR-06, services.md). Functional Design 승인 기록, NFR Requirements 시작"
+**Context**: CONSTRUCTION - Functional Design (control-storage) 승인 → NFR Requirements
+
+---
+
+## NFR Requirements (control-storage) - 계획 · 질문 작성
+**Timestamp**: 2026-12-22T08:08:12Z
+**User Input**: (hook 기록 2026-12-22T08:08:12Z)
+**AI Response**: "control-storage-nfr-requirements-plan.md 작성: 캐시 조회 · 저장 시간, 모델 평가의 정확도, 수동 재번역과 F9 비교 측정. 기본안 N1 ~ N15, 질문 2개 (수동 재번역이 고칠 곳을 찾지 못할 때의 동작, 기본안 확인). 답변 요청"
+**Context**: CONSTRUCTION - NFR Requirements (control-storage), 답변 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:14:52Z
+**User Input**: "완료"
+**Context**: CONSTRUCTION - NFR Requirements (control-storage) · UserPromptSubmit hook
+
+---
+
+
+## NFR Requirements (control-storage) - 답변 확인, 산출물 작성
+**Timestamp**: 2026-12-22T08:14:52Z
+**User Input**: (hook 기록 2026-12-22T08:14:52Z)
+**AI Response**: "답변 1 A, 2 A. 모호한 답변 없음. nfr-requirements.md (NFR-U3-01 ~ 62), tech-stack-decisions.md 작성. Functional Design 에 반영: 평가 규칙에 길이 검사 추가 (BR-U3-61), 수동 재번역 두 단계 (BR-U3-103), 없는 내용 금지 (BR-U3-109), 상태 문구. 승인 요청"
+**Context**: CONSTRUCTION - NFR Requirements (control-storage), 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:16:20Z
+**User Input**: "승인, NFR Design 으로 진행"
+**Context**: CONSTRUCTION - NFR Requirements (control-storage) · UserPromptSubmit hook
+
+---
+
+
+## NFR Requirements (control-storage) - 승인, NFR Design 계획 · 질문 작성
+**Timestamp**: 2026-12-22T08:16:20Z
+**User Input**: (hook 기록 2026-12-22T08:16:20Z)
+**AI Response**: "NFR Requirements 승인 기록. control-storage-nfr-design-plan.md 작성: 단축키 등록과 강제 종료 10번 확인, 기본안 E1 ~ E15, 질문 2개 (DB 백업, 기본안 확인). 답변 요청"
+**Context**: CONSTRUCTION - NFR Design (control-storage), 답변 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:18:59Z
+**User Input**: "모델 준비를 안 하고 번역한다는게 무슨 말이지?"
+**Context**: CONSTRUCTION - NFR Design (control-storage) · UserPromptSubmit hook
+
+---
+
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:19:34Z
+**User Input**: "완료"
+**Context**: CONSTRUCTION - NFR Design (control-storage) · UserPromptSubmit hook
+
+---
+
+
+## NFR Design (control-storage) - E7 설명
+**Timestamp**: 2026-12-22T08:18:59Z
+**User Input**: (hook 기록 2026-12-22T08:18:59Z)
+**AI Response**: "모델 준비 = 용어집을 미리 읽혀 두는 요청이라고 설명. 기다리는 대사가 있으면 건너뛰며 그 번역만 약 0.6초 더 걸림"
+**Context**: CONSTRUCTION - NFR Design (control-storage), 답변 대기
+
+---
+
+## NFR Design (control-storage) - 답변 확인, 산출물 작성
+**Timestamp**: 2026-12-22T08:19:34Z
+**User Input**: (hook 기록 2026-12-22T08:19:34Z)
+**AI Response**: "답변 1 A, 2 A. 모호한 답변 없음. nfr-design-patterns.md (PU3-xx), logical-components.md 작성. 설정 감시 간격을 1초에서 0.5초로 줄임 (2초 기준을 지키기 위함). 승인 요청"
+**Context**: CONSTRUCTION - NFR Design (control-storage), 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:22:05Z
+**User Input**: "승인. 다음 스테이지 진행"
+**Context**: CONSTRUCTION - NFR Design (control-storage) · UserPromptSubmit hook
+
+---
+
+
+## NFR Design (control-storage) - 승인, Code Generation 계획 작성
+**Timestamp**: 2026-12-22T08:22:05Z
+**User Input**: (hook 기록 2026-12-22T08:22:05Z)
+**AI Response**: "NFR Design 승인 기록. control-storage-code-generation-plan.md 작성 (Step 1 ~ 14, Step 14 플레이 확인은 U1 녹화 · 조정 뒤). 계획 승인 요청"
+**Context**: CONSTRUCTION - Code Generation (control-storage), Part 1 승인 대기
+
+---
+## 사용자 입력 (hook 자동 기록)
+**Timestamp**: 2026-12-22T08:23:36Z
+**User Input**: "응, 커밋하고 Step 13까지 진행해
+일단 게임 실제 플레이 필요한 곳은 넘어가"
+**Context**: CONSTRUCTION - Code Generation (control-storage) · UserPromptSubmit hook
+
+---
+

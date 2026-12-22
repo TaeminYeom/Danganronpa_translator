@@ -1,6 +1,6 @@
 # 코드 요약 (Code Summary) - U1 core-pipeline
 
-작성 중. 만든 · 고친 파일 목록과 전체 시험 결과는 Step 17 에서 채운다.
+녹화가 필요한 Step 13 ~ 16 은 보류 중 (2026-12-22 사용자 결정). 끝나면 3장에 결과를 더하고, 바뀐 파일과 시험 수를 4 · 5장에 맞춘다.
 
 ## 1. 실제 게임 확인 (Step 10, 2026-12-22)
 
@@ -49,6 +49,31 @@
 | 판정 시간 | 1장 중앙값 3.7ms (줄이기 약 7ms 를 더해도 기준 20ms 이하) |
 | 저장된 스크린샷 46장 | 대사 화면 여부 모두 맞음 |
 | 시험 창을 실제로 캡처 · 녹화 · 자동 번역 | 대사 4개를 한 번씩 요청 (1.01 ~ 1.20초). 녹화를 재생한 요청과 화면 번호까지 같음 |
-| 말줄임표만 있는 대사 | 자동 요청은 되지만 모델이 빈 값으로 답해 줄이 생기지 않음 (NFR Requirements 측정에서 알려진 것) |
+| 말줄임표만 있는 대사 | 자동 요청은 되지만 모델이 빈 값으로 답해 줄이 생기지 않음 (NFR Requirements 측정에서 알려진 것). U2 에서 지시문에 안내를 더해 고침 (저장된 화면으로 확인) |
 
 - 실제 플레이에서의 정확도는 아직 모름. 녹화와 정답 (Step 13 ~ 16) 으로 확인
+
+## 4. 만든 · 고친 파일
+
+| 위치 | 파일 | 하는 일 |
+| --- | --- | --- |
+| 실행 | `main.py`, `screen_translator/app.py`, `logs.py`, `single_instance.py` | 시작 · 종료 순서, 로그 파일, 중복 실행 방지 |
+| 설정 | `screen_translator/config/models.py`, `store.py`, `config/settings.yaml`, `profiles/sdr2/profile.yaml` | 설정 · 프로필 읽기와 검증 |
+| 캡처 | `screen_translator/capture/` (`source.py`, `window_finder.py`, `window_capturer.py`, `supervisor.py`) | 게임 창 찾기, 최신 화면 보관, 끊기면 다시 시작 |
+| 판정 | `screen_translator/recognition/` (`evidence.py`, `classifier.py`, `change_detector.py`) | 화면에서 근거 읽기, 대사 화면 판별, 새 대사 감지 |
+| 흐름 | `screen_translator/pipeline/` (`capture_stage.py`, `jobs.py`, `slots.py`, `worker.py`, `server_gate.py`, `pipeline.py`) | 작업 대기 칸, 번역, 재요청, 서버 복구 |
+| 표시 | `screen_translator/display/` (`messages.py`, `board.py`, `window.py`, `window_state.py`) | 번역 창, 상태 줄, 창 위치 저장 |
+| 조작 | `screen_translator/control/` (`hotkeys.py`, `service.py`) | 단축키 |
+| 번역 (고침) | `screen_translator/handlers/dialogue.py`, `parsing.py`, `registry.py` (새 파일), `translation/model_client.py` | 프로필 지시문, "대사 없음" 구분, 요청 전체 마감 |
+| 도구 | `tools/record.py`, `tools/replay.py`, `tools/recording/` | 플레이 녹화, 재생 시험 |
+| 시험 | `tests/` 새 파일 20개 (`screens.py` 포함), 고친 파일 4개 | - |
+| 기타 (고침) | `requirements.txt`, `README.md` | - |
+
+## 5. 전체 점검 (Step 17, 2026-12-22)
+
+| 항목 | 결과 |
+| --- | --- |
+| 전체 시험 | 413 통과, 1 건너뜀 (실제 녹화가 있어야 하는 시험), 약 11초 |
+| 새 가상 환경에 `requirements.txt` 만 설치 (AC-01-4) | 설치 47초, `pip check` 이상 없음, 시험 결과 같음, `main.py` 시작 확인 (프로필 안내까지) |
+| 사본 파일 | 없음 |
+| 라이브러리를 정한 파일에서만 쓰는지 | 앱은 지켜짐. `cv2` · `numpy` 는 녹화 도구 (`tools/recording/`) 에서도 씀 |

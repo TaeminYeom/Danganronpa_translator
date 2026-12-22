@@ -14,11 +14,11 @@
 | `ChatMessage` | `role`, `text`, `images` | 모델 요청 메시지 |
 | `ModelResponse` | `text`, `elapsed_s`, `first_token_s`, `input_tokens`, `output_tokens` | 모델 응답 원문과 시간 |
 | `TranslationResult` | `screen_type`, `speaker`, `source`, `translation`, `items` (메뉴 · 아이템처럼 여러 항목일 때) | 검증된 번역 결과 |
-| `ContextEntry` | `speaker`, `source`, `translation` | STM 항목 |
-| `GlossaryEntry` | `source`, `target`, `category` | 용어집 항목 |
-| `Mismatch` | `source`, `expected`, `found` | 용어집 불일치 |
-| `Candidate` | `source`, `translation`, `kind`, `first_seen` | 고유명사 후보 |
-| `LogRecord` | 시각, 프로필, 화면 종류, 화자, 원문, 번역, 소요 시간, 재번역 횟수, 불일치, 캐시 적중 여부, 자동 · 수동 구분 | 번역 기록 1건 |
+| `ContextEntry` | `speaker`, `source`, `translation`, `dialogue_id` | STM 항목 |
+| `GlossaryEntry` | `category`, `source`, `target`, `speaker`, `short_forms`, `speech`, `evidence`, `note` | 용어집 항목 (U2 `domain-entities.md`) |
+| `Mismatch` | `source`, `expected` | 용어집 불일치 |
+| `Candidate` | `source`, `translation`, `kind`, `first_seen`, `sentence` | 고유명사 후보 |
+| `LogRecord` | 시각, 프로필, 화면 종류, 화자, 원문, 번역, 소요 시간, 성공 · 오류 종류, 재번역 횟수 · 이유, 불일치, 캐시 적중 여부, 모델 이름, 자동 · 수동 구분 | 번역 기록 1건 |
 | `Settings` / `Profile` | 설정 · 프로필 값 묶음 | C01 이 만드는 검증된 객체 |
 | `DisplayStatus` | U1: `SEARCHING_WINDOW`, `PREPARING_MODEL`, `ERROR(메시지)`, `TRANSLATING`, `NO_DIALOGUE`, `READY`. U3 에서 `ON`, `OFF` 추가 | 표시 상태 |
 | `TranslationOutcome` | `job`, `kind` (`OK`, `EMPTY`, `FAILED`), `result`, `error_kind`, `retried`, `elapsed_s` | 작업 1건의 최종 결과 (U1 `domain-entities.md`) |
@@ -67,9 +67,9 @@
 | --- | --- | --- |
 | `screen_type: ScreenType` (속성) | - | 담당 화면 종류 |
 | `crop(frame: Frame) -> Frame` | 프레임 → 자르고 축소한 프레임 | 번역할 영역 준비 |
-| `build_messages(frame: Frame, glossary: list[GlossaryEntry], context: list[ContextEntry]) -> list[ChatMessage]` | 이미지 · 용어집 항목 · 문맥 → 메시지 | 요청 구성 |
+| `build_messages(frame: Frame, glossary: Glossary \| None, context: list[ContextEntry]) -> list[ChatMessage]` | 이미지 · 용어집 · 문맥 → 메시지 | 요청 구성 |
 | `parse(response: ModelResponse) -> TranslationResult` | 응답 → 결과 (실패 시 `ParseError`) | 형식 검증 · 변환 |
-| `cache_key(frame: Frame) -> str` | 자른 프레임 → 키 | 캐시 조회용 키 (계산 방식은 Functional Design) |
+| `shape(frame: Frame) -> DialogueShape` | 화면 → 대사 · 화자 모양 | 캐시 조회용. 똑같은 키가 아니라 차이로 비교 (U3 Functional Design 에서 `cache_key` 를 바꿈) |
 | `HandlerRegistry.get(screen_type: ScreenType) -> ScreenHandler` | 종류 → 처리기 | 처리기 찾기 (`unknown` → UnknownHandler) |
 | `HandlerRegistry.register(handler: ScreenHandler) -> None` | 처리기 → - | 처리기 등록 (2차 · 3차 확장) |
 
@@ -77,8 +77,8 @@
 
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
-| `load(path: Path) -> None` / `reload() -> None` | 경로 → - | 읽기 · 다시 읽기 |
-| `select_for(hint_text: str \| None) -> list[GlossaryEntry]` | 이전 원문 등 힌트 → 항목 | 요청에 넣을 항목 고르기 (선택 기준은 Functional Design) |
+| `load_glossary(path: Path) -> Glossary` | 경로 → 용어집 (오류면 `ConfigError`) | 읽기. 읽은 용어집은 바꿀 수 없고, 다시 읽을 때는 새 객체로 바꿈 (U2 NFR Design PU2-P3) |
+| `entries() -> list[GlossaryEntry]` | - → 전체 항목 | 요청에 넣을 항목. 고르지 않고 전부 넣음 (U2 Functional Design D1) |
 | `speaker_name(source_name: str) -> str \| None` | 원어 화자 → 한국어 표기 | 화자 변환 |
 | `contains(source: str) -> bool` | 원어 → 여부 | 후보 판정용 |
 | `check(result: TranslationResult) -> list[Mismatch]` | 결과 → 불일치 | 표기 불일치 검사 |
@@ -87,8 +87,8 @@
 
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
-| `add(entry: ContextEntry) -> None` | 항목 → - | 대사 추가 |
-| `recent() -> list[ContextEntry]` | - → 최근 N개 | 문맥 조회 |
+| `add(entry: ContextEntry) -> None` | 항목 → - | 대사 추가. 같은 대사면 새 번역으로 바꿈 |
+| `recent(exclude_id: int \| None = None) -> list[ContextEntry]` | 지금 대사 번호 → 그 대사를 뺀 최근 N개 | 문맥 조회 |
 | `set_size(n: int) -> None` | N → - | 개수 변경 (즉시, 0 = 끔) |
 | `clear() -> None` | - | 비우기 |
 
@@ -110,15 +110,15 @@
 
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
-| `extract(result: TranslationResult) -> list[Candidate]` | 결과 → 새 후보 | 용어집 · 기존 후보에 없는 고유명사 추출 |
+| `extract(result: TranslationResult, seen_at: datetime) -> list[Candidate]` | 결과 · 시각 → 후보 | 용어집에 없는 고유명사 추출. 이미 저장된 후보와의 중복은 C11 이 뺌 |
 
 ## C11 TranslationStore
 
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
 | `append_log(record: LogRecord) -> None` | 기록 → - | 번역 기록 |
-| `cache_get(key: str) -> TranslationResult \| None` | 키 → 결과 | 캐시 조회 |
-| `cache_put(key: str, result: TranslationResult) -> None` | 키 · 결과 → - | 캐시 저장 |
+| `cache_find(profile: str, shape: DialogueShape) -> CacheEntry \| None` | 프로필 · 모양 → 항목 | 캐시 조회. 기준 안에 든 것이 하나일 때만 돌려줌 |
+| `cache_put(entry: CacheEntry) -> None` | 항목 → - | 캐시 저장. 같은 대사의 이전 항목을 바꿈 |
 | `add_candidates(items: list[Candidate]) -> int` | 후보 → 새로 추가된 수 | 중복 제외 저장 |
 | `export_candidates(path: Path) -> None` | 경로 → - | 후보 텍스트 내보내기 |
 | `latency_stats(since: datetime \| None = None) -> LatencyStats` | 기간 → 3초 이내 비율 등 (자동 · 수동 따로) | AC-15-2, AC-07-4 확인 (AC-07-4 는 자동 번역 기준) |

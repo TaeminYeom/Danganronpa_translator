@@ -9,7 +9,7 @@
 | U0 latency-spike | US-04 (AC-04-1, AC-04-4 첫 버전), US-06 (AC-06-1, AC-06-2: OpenAI 호환 호출), US-07 (AC-07-4 · AC-07-5 의 측정 준비: 응답 시간 측정, VRAM 상한 산출) |
 | U1 core-pipeline | US-01 (전체), US-02 (AC-02-1, AC-02-2, AC-02-3), US-03 (전체), US-04 (AC-04-2, AC-04-3, AC-04-4), US-05 (전체), US-07 (AC-07-1 ~ AC-07-3, AC-07-7), US-13 (AC-13-1) |
 | U2 translation-quality | US-08 (전체), US-09 (전체), US-10 (전체), US-11 (AC-11-1, AC-11-2), US-14 (AC-14-1 추출, AC-14-3) |
-| U3 control-storage | US-02 (AC-02-4), US-06 (AC-06-3, AC-06-4), US-07 (AC-07-4 ~ AC-07-6 확인), US-11 (AC-11-3 즉시 적용), US-12 (전체), US-13 (AC-13-1 캐시 무시 재확인, AC-13-2), US-14 (AC-14-1 저장, AC-14-2), US-15 (전체), US-16 (전체), US-17 (전체), US-18 (전체), U2 연결 |
+| U3 control-storage | US-02 (AC-02-4), US-06 (AC-06-3, AC-06-4), US-07 (AC-07-4 ~ AC-07-6 확인), US-11 (AC-11-3 즉시 적용), US-12 (전체), US-13 (AC-13-1 캐시 무시 재확인, AC-13-2, AC-13-3), US-14 (AC-14-1 저장, AC-14-2), US-15 (전체), US-16 (전체), US-17 (전체), US-18 (전체), U2 연결 |
 | U4 menu-item-screens | US-19 (전체), US-20 (전체) |
 | U5 overlay | US-22 (구체화 후) |
 | U6 class-trial | US-21 (구체화 후) |
