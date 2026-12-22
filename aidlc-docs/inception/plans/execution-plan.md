@@ -14,7 +14,7 @@
 - **구조 변경**: Yes - 단일 스크립트 → 캡처 · 감지 · 번역 · 표시 · 프로필 · 저장 모듈로 분리
 - **데이터 모델 변경**: Yes (신규) - 프로필 · 설정 · 용어집 · 후보 · 번역 기록 · 캐시 형식 정의 필요 (기록 · 캐시 · 후보는 SQLite 파일 1개, Application Design Q7 A)
 - **API 변경**: Yes (호출 측) - Ollama API 외에 OpenAI 호환 `/v1/chat/completions` 호출 추가. 이 프로그램이 제공하는 API 는 없음
-- **NFR 영향**: Yes - 응답 시간 3초 (NFR-01), 게임과 GPU 공유 · FPS 80% (NFR-02), 대기 CPU 5% (NFR-03), 오류 처리 (NFR-05)
+- **NFR 영향**: Yes - 응답 시간 3초 (NFR-01), 게임과 GPU 공유 · FPS 80% (NFR-02), 변화 없을 때 모델 호출 안 함 (NFR-03, CPU 5% 기준은 2026-12-22 철회), 오류 처리 (NFR-05)
 
 ### 컴포넌트 관계 (Brownfield 전용)
 - **주 컴포넌트**: 번역 프로그램 (작업 공간 루트, 현재 `translate.py`)
@@ -163,7 +163,7 @@ OPERATIONS
 - [ ] Functional Design - EXECUTE
   - **근거 (Rationale)**: 설계로 미룬 비즈니스 로직이 많음 - 대사 타이핑 효과 처리 · 변화 감지 시점 (FR-03), 캐시 판정 기준 (FR-13), 용어집 적용 · 불일치 판정 (FR-09), 후보 추출 규칙 (FR-11), 결과 검증 · 재시도 (FR-04), 재번역 루프 (FR-14), 프로필 · 기록 · 캐시 데이터 형식
 - [ ] NFR Requirements - EXECUTE
-  - **근거 (Rationale)**: 측정 가능한 성능 NFR (3초, FPS 80%, CPU 5%, VRAM 상한 산식) 이 있고, 기술 스택 선택이 남아 있음 (화면 캡처 방식 · 라이브러리, 번역 창 UI, 전역 단축키, 이미지 처리, 모델 · 서빙 도구 후보)
+  - **근거 (Rationale)**: 측정 가능한 성능 NFR (3초, FPS 80%, VRAM 상한 산식) 이 있고, 기술 스택 선택이 남아 있음 (화면 캡처 방식 · 라이브러리, 번역 창 UI, 전역 단축키, 이미지 처리, 모델 · 서빙 도구 후보)
 - [ ] NFR Design - EXECUTE
   - **근거 (Rationale)**: NFR 을 구조에 반영해야 함 - 캡처 · 번역 · 표시의 비동기 처리, 영역 자르기 · 축소, 요청 제한 시간 · 재시도, 캐시, 3초 초과 시 조정 순서, 서버 오류 시 계속 동작
 - [ ] Infrastructure Design - SKIP
@@ -185,7 +185,7 @@ OPERATIONS
 - [ ] Incident Response - SKIP
   - **근거 (Rationale)**: 운영 서비스 아님. 서버 오류 시 동작은 NFR-05 로 프로그램 안에서 처리
 - [ ] Performance Validation - EXECUTE
-  - **근거 (Rationale)**: 성능 NFR 을 실제 환경에서만 확인할 수 있음 - 게임 (2560x1440) 실행 중 응답 시간 90% 3초 이내 (AC-07-4), VRAM 측정 · 상한 (AC-07-5), 30분 플레이 FPS 80% 이상 (AC-07-6), 대기 CPU 5% (AC-03-3). 실행 환경 (사용자 PC) 은 확인됨. 게임 실행 · 측정은 사용자가 하고, AI 는 측정 절차 · 판정 · 결과 정리를 맡음
+  - **근거 (Rationale)**: 성능 NFR 을 실제 환경에서만 확인할 수 있음 - 게임 (2560x1440) 실행 중 응답 시간 90% 3초 이내 (AC-07-4), VRAM 측정 · 상한 (AC-07-5), 30분 플레이 FPS 80% 이상 (AC-07-6). 실행 환경 (사용자 PC) 은 확인됨. 게임 실행 · 측정은 사용자가 하고, AI 는 측정 절차 · 판정 · 결과 정리를 맡음
 - [ ] Feedback & Optimization - SKIP
   - **근거 (Rationale)**: 아직 운영 데이터 없음. 성능 미달 시 조정은 NFR-01 의 조정 순서로 Performance Validation 안에서 다룸
 

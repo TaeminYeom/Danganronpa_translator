@@ -1,0 +1,152 @@
+# 실제 게임 캡처 목록 (2026-12-22, 3840x2160). 테두리 없는 창 모드의 게임 창을 windows-capture 로 저장한 PNG
+# 게임은 2560x1440 으로 그리고 Windows 가 모니터 크기로 늘린 화면. 앱이 실제로 받는 화면과 같음
+# test/data/ (2560x1440 Steam 스크린샷, U0 측정 기준) 와 나눠 둠. 형식은 test/data/manifest.yaml 과 같고 source (화면 원문) 를 더함
+# AI 가 화면을 보고 작성. 사용자가 확인한 뒤 confirmed_by_user: true 로 바꿈 (BR-U0-02)
+# 이미지 파일은 저작권 때문에 저장소에 올리지 않음 (.gitignore)
+
+confirmed_by_user: false
+
+images:
+  - file: 20261222105502_1.png
+    game: sdr2
+    screen_type: unknown
+    use_in_benchmark: false
+    note: "도움말 CONTROL (探索（会話） 조작 키 목록)"
+  - file: 20261222105504_2.png
+    game: sdr2
+    screen_type: unknown
+    use_in_benchmark: false
+    note: "도움말 SYSTEM (글이 많은 화면)"
+  - file: 20261222105506_3.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    source: "ちょ、ちょっと待て！\n出てる！　なんか変なの出てるぞ！"
+    note: "대사창형, 2줄"
+  - file: 20261222105534_4.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "タナカ ガンダム"
+    source: "我が身を寝床にして邪悪を飼い馴らす…\nこれぞ秘技“田中キングダム”だ！"
+    note: "대사창형, 2줄, 강조 용어 (노란색)"
+  - file: 20261222105536_5.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "コマエダ ナギト"
+    source: "ムツゴロウ王国みたいだね。\nさすがは“超高校級の飼育委員”ってところかな…"
+    note: "대사창형, 2줄, 강조 용어 (노란색)"
+  - file: 20261222105538_6.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: false
+    speaker: "タナカ ガンダム"
+    source: "破壊神暗黒四天王が"
+    note: "대사창형, 글자가 나타나는 중 (7번과 같은 대사의 앞부분) - 측정 제외, 변화 감지 시험용"
+  - file: 20261222105539_7.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "タナカ ガンダム"
+    source: "破壊神暗黒四天王が一角…\n“蜃気楼の金鷹”ジャンＰが言っているぞ。"
+    note: "대사창형, 2줄, 강조 용어 (노란색), 어려운 한자"
+  - file: 20261222105540_8.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "タナカ ガンダム"
+    source: "あまり俺様達を怒らせるな…とな。\nこいつらは手加減には慣れていないのだ。"
+    note: "대사창형, 2줄"
+  - file: 20261222105543_9.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "タナカ ガンダム"
+    source: "フハハハハハハッ！！"
+    note: "대사창형, 1줄, 같은 글자 반복"
+  - file: 20261222105547_10.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "コマエダ ナギト"
+    source: "えっと…彼って変わってるけど、\n飼育委員としてはかなり凄いらしいよ。"
+    note: "대사창형, 2줄"
+  - file: 20261222105554_11.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    source: "動物と話せる…確かにそのレベルの奇人だな。"
+    note: "대사창형, 하늘색 1줄 (속마음)"
+  - file: 20261222105602_12.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    source: "やっぱり、何も映らないな。"
+    note: "대사창형, 하늘색 1줄"
+  - file: 20261222105612_13.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "ヒナタ ハジメ"
+    source: "俺達を監視してるのか見守ってるのか…"
+    note: "대사창형, 하늘색 1줄"
+  - file: 20261222105725_14.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    source: "ねぇ、大丈夫？"
+    note: "소설형, 1줄"
+  - file: 20261222105727_15.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    source: "それはボクも…\nううん、他のみんなだって一緒だよ。"
+    note: "소설형, 2줄"
+  - file: 20261222105729_16.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    source: "…わからない。"
+    note: "소설형, 하늘색 1줄"
+  - file: 20261222105732_17.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    source: "俺は…どうしてここにいるんだ…？"
+    note: "소설형, 하늘색 1줄"
+  - file: 20261222105735_18.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    source: "………………"
+    note: "소설형, 오토 모드, 말줄임표만 있음"
+  - file: 20261222105739_19.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    source: "そうだ…俺は…"
+    note: "소설형, 하늘색 1줄"
+  - file: 20261222105839_20.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    source: "その日は、俺にとって\n単なる３６５分の１日なんかじゃなくって…"
+    note: "소설형, 검은 배경, 하늘색 2줄, 숫자"
+  - file: 20261222105850_21.png
+    game: sdr2
+    screen_type: dialogue
+    use_in_benchmark: true
+    speaker: "???"
+    source: "『私立　希望ヶ峰学園』…"
+    note: "소설형, 강조 용어 (노란색)"

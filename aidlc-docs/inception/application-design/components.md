@@ -10,9 +10,10 @@ screen_translator/           게임과 무관한 번역 엔진 (아래 컴포넌
 profiles/sdr2/               슈퍼 단간론파2 프로필 (profile.yaml, glossary.yaml, 판별용 기준 이미지)
 config/settings.yaml         공통 설정
 config/secrets.yaml          API 키 (저장소에 올리지 않음, 환경 변수로 대신 가능)
-data/                        SQLite 파일, 후보 내보내기 파일
+data/                        SQLite 파일, 후보 내보내기 파일, 오류 로그, 창 위치, 녹화 자료
 tools/benchmark.py           응답 시간 측정 도구 (기존 translate.py 정리)
-tools/ (녹화 도구)           플레이 녹화 도구 (U1, 파일 이름은 U1 에서 정함)
+tools/record.py              플레이 녹화 도구 (U1)
+tools/replay.py              녹화 재생 시험 도구 (U1)
 tests/                       시험 코드, 시험용 스크린샷은 test/data/ (슈퍼 단간론파2)
 requirements.txt             의존성 목록
 ```
@@ -37,7 +38,7 @@ requirements.txt             의존성 목록
 | C12 | Display (인터페이스) | 번역 결과 · 상태 표시. 구현: TranslationWindow (US-05), Overlay (US-22) | FR-05, FR-16, NFR-06 |
 | C13 | HotkeyManager | 전역 단축키 등록 · 해제, 눌림 알림 | FR-06 |
 
-- NFR-02 (게임 FPS · VRAM) 는 컴포넌트 하나가 아니라 S1 (캡처 · 번역 빈도) 과 `tools/benchmark.py` (VRAM 측정) 가 맡음. FPS 를 지키는 방법은 NFR Design 에서 정함
+- NFR-02 (게임 FPS · VRAM) 는 컴포넌트 하나가 아니라 S1 (캡처 · 번역 빈도) 과 `tools/benchmark.py` (VRAM 측정) 가 맡음. FPS 를 지키는 방법은 U1 NFR Design (`nfr-design-patterns.md` 2장)
 
 - 서비스 (컴포넌트들을 엮는 흐름) 는 `services.md`: S1 TranslationPipeline, S2 ControlService, S3 ConfigReloadService, S4 AppBootstrap
 
@@ -54,21 +55,21 @@ requirements.txt             의존성 목록
 
 ## C02 ScreenCapturer
 - **목적**: 프로필이 지정한 대상 (게임 창 또는 모니터) 을 캡처
-- **책임**: 대상 찾기 (창 제목 · 모니터 번호), 전체 · 영역 캡처, 대상 변경 시 재설정 (즉시 적용)
-- **인터페이스**: 캡처 1회, 대상 재설정
-- **비고**: 캡처 방식 (화면 모드 대응) 은 NFR Requirements · NFR Design 에서 결정
+- **책임**: 대상 찾기 (프로그램 파일 이름 · 모니터 번호), 전체 · 영역 캡처, 기준 크기로 맞추기, 대상 변경 시 재설정 (즉시 적용)
+- **인터페이스**: 새 화면 기다리기, 최근 화면 조회, 시작 · 정지, 대상 재설정
+- **비고**: 캡처를 계속 켜 두고 최신 화면 1장만 보관 (U1 NFR Design PU1-P1). 테두리 없는 창 기준
 
 ## C03 ChangeDetector
 - **목적**: 매 캡처마다 "바뀌었나", "다 나타나서 멈췄나" 를 판정해, 번역할 시점만 알림
 - **책임**: 감시 영역의 이전 프레임과 비교, 안정 상태 판정 (타이핑 효과 대응), 같은 화면 반복 알림 방지
-- **인터페이스**: 프레임 입력 → 판정 (변화 없음 / 변화 중 / 안정됨), 상태 초기화, 수동 번역한 화면 표시 (`mark_handled`)
-- **비고**: 판정 규칙 (비교 방식, 안정 시간) 은 Functional Design
+- **인터페이스**: 프레임 입력 → 판정 (변화 없음 / 변화 중 / 안정됨), 지금 대사 조회, 상태 초기화, 수동 번역한 화면 표시 (`mark_handled`), 번역 실패 표시 (`mark_failed`)
+- **비고**: 판정 규칙은 U1 `business-rules.md` 2장. 시작값은 녹화 자료로 조정
 
 ## C04 ScreenClassifier
 - **목적**: 안정된 화면이 어떤 종류 (대사 · 메뉴 · 아이템 · 증거품 · 학급재판) 인지 판별
 - **책임**: 프로필의 화면 종류별 특징 (기준 이미지 · 색 · 위치) 과 비교, 판별 실패 시 "미판별" 반환 → VLM 판별 경로 (Q5 C)
 - **인터페이스**: 프레임 → 화면 종류 또는 미판별
-- **단계**: U1 은 대사 여부만 판별 (대사가 아니면 모두 미판별), U4 에서 메뉴 · 아이템 · 증거품, U6 에서 학급재판 구분을 추가
+- **단계**: U1 은 대사 여부만 판별 (진행 아이콘 또는 `AUTO` 표시 + 글자 유무, 대사가 아니면 모두 미판별), U4 에서 메뉴 · 아이템 · 증거품, U6 에서 학급재판 구분을 추가
 
 ## C05 ScreenHandler (화면 종류별)
 - **목적**: 화면 종류마다 다른 영역 · 프롬프트 · 결과 형식을 한곳에 모음 (Q4 A). 2차 · 3차는 처리기 추가로 확장
@@ -112,7 +113,7 @@ requirements.txt             의존성 목록
 ## C12 Display (인터페이스)
 - **목적**: 결과를 사용자에게 보여주는 부분을 바꿔 끼우기 (AC-05-4, AC-22-4)
 - **구현**: TranslationWindow (US-05, 세로 모니터 별도 창), Overlay (US-22, 이후)
-- **책임**: 번역 결과 추가 표시 (최근 N줄), 원문 표시 켜기 · 끄기, 상태 표시 (켜짐 · 꺼짐 · 오류), 창 위치 · 크기 저장
+- **책임**: 번역 결과 추가 표시 (최근 N줄), 원문 표시 켜기 · 끄기, 상태 표시 (번역 중 · 오류 · 켜짐 · 꺼짐 등), 창 위치 · 크기 저장
 - **인터페이스**: 결과 표시, 상태 표시, 원문 표시 전환, 표시 설정 교체
 - **비고**: UI 라이브러리는 NFR Requirements 에서 결정 (Q3 D). 다른 스레드에서 직접 부르지 않고 UI 스레드로 전달 (services.md)
 
@@ -129,7 +130,7 @@ requirements.txt             의존성 목록
 | --- | --- |
 | US-01 게임 프로필 선택 | C01, S4 |
 | US-02 설정 파일 | C01, S3 |
-| US-03 화면 캡처 | C02, C03 (AC-03-3 CPU) |
+| US-03 화면 캡처 | C02 |
 | US-04 VLM 번역 · 결과 검증 | C05, C08, S1 |
 | US-05 번역 창 | C12 (TranslationWindow) |
 | US-06 서빙 전환 | C08, C01 |

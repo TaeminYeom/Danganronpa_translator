@@ -8,7 +8,7 @@
 | 타입 | 주요 필드 | 설명 |
 | --- | --- | --- |
 | `Region` | `x, y, width, height` | 화면 영역 (캡처 대상 기준 좌표) |
-| `Frame` | `image`, `captured_at` | 캡처한 이미지와 시각 |
+| `Frame` | `no`, `image`, `captured_at` | 캡처한 이미지와 번호 · 시각 |
 | `ScreenType` | 문자열 (`dialogue`, `menu`, `item`, `evidence`, `trial`, `unknown`) | 화면 종류 |
 | `ChangeState` | `UNCHANGED`, `CHANGING`, `STABLE` | 변화 판정 결과 |
 | `ChatMessage` | `role`, `text`, `images` | 모델 요청 메시지 |
@@ -20,7 +20,8 @@
 | `Candidate` | `source`, `translation`, `kind`, `first_seen` | 고유명사 후보 |
 | `LogRecord` | 시각, 프로필, 화면 종류, 화자, 원문, 번역, 소요 시간, 재번역 횟수, 불일치, 캐시 적중 여부, 자동 · 수동 구분 | 번역 기록 1건 |
 | `Settings` / `Profile` | 설정 · 프로필 값 묶음 | C01 이 만드는 검증된 객체 |
-| `DisplayStatus` | `ON`, `OFF`, `ERROR(메시지)` | 표시 상태 |
+| `DisplayStatus` | U1: `SEARCHING_WINDOW`, `PREPARING_MODEL`, `ERROR(메시지)`, `TRANSLATING`, `NO_DIALOGUE`, `READY`. U3 에서 `ON`, `OFF` 추가 | 표시 상태 |
+| `TranslationOutcome` | `job`, `kind` (`OK`, `EMPTY`, `FAILED`), `result`, `error_kind`, `retried`, `elapsed_s` | 작업 1건의 최종 결과 (U1 `domain-entities.md`) |
 
 ## C01 ConfigStore
 
@@ -36,23 +37,28 @@
 
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
-| `capture(region: Region \| None = None) -> Frame` | 영역 (없으면 대상 전체) → 프레임 | 캡처 1회 |
-| `reconfigure(target: CaptureTarget) -> None` | 창 제목 · 모니터 번호 → - | 대상 교체 (즉시 적용) |
+| `wait_new(after_no: int, timeout_s: float) -> Frame \| None` | 마지막으로 본 화면 번호 · 기다릴 시간 → 새 프레임 (없으면 None) | 자동 인식. 같은 화면을 두 번 주지 않음 (U1 NFR Design PU1-P2) |
+| `latest() -> Frame \| None` | - → 최근 프레임 | 수동 번역 |
+| `wake() -> None` | - | 기다리는 캡처 스레드를 깨움 (단축키, 종료) |
+| `start() -> None` / `stop() -> None` | - | 캡처 시작 · 정지 |
+| `reconfigure(target: CaptureTarget) -> None` | 프로그램 파일 이름 · 모니터 번호 → - | 대상 교체 (즉시 적용) |
 
 ## C03 ChangeDetector
 
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
-| `update(frame: Frame) -> ChangeState` | 프레임 → 판정 | 변화 · 안정 판정 |
-| `reset() -> None` | - | 기준 초기화 (설정 변경 시) |
-| `mark_handled(frame: Frame) -> None` | 수동 번역한 프레임 → - | 다 나타난 대사면 같은 대사를 다시 `STABLE` 로 알리지 않음. 나타나는 중이면 완료 알림은 그대로 함 |
+| `update(evidence: ScreenEvidence, captured_at: float, *, is_dialogue: bool) -> ChangeState` | 화면 근거 · 캡처 시각 · C04 결과 → 판정 | 변화 · 안정 판정. `STABLE` 은 번역을 요청할 때만 (U1 Code Generation 에서 확정) |
+| `current() -> Dialogue \| None` | - → 지금 대사 | 대사 번호 · 다 나타난 시각 조회 |
+| `reset() -> None` | - | 기준 초기화 (설정 변경, 게임 창을 다시 찾았을 때). 마지막 대사는 기억함 |
+| `mark_handled() -> Dialogue \| None` | - → 수동 번역한 지금 대사 (글자가 없으면 None) | 다 나타난 대사면 같은 대사를 다시 `STABLE` 로 알리지 않음. 나타나는 중이면 완료 알림은 그대로 함 |
+| `mark_failed(dialogue_id: int) -> None` | 번역에 실패했거나 대기 중 버려진 대사 번호 → - | 같은 대사가 사라졌다가 다시 나타나면 다시 `STABLE` 로 알림 (AC-04-3) |
 | `reconfigure(watch_region: Region, params: DetectParams) -> None` | 감시 영역 · 판정 값 → - | 즉시 적용 |
 
 ## C04 ScreenClassifier
 
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
-| `classify(frame: Frame) -> ScreenType` | 프레임 → 종류 (`unknown` 포함) | 특징 비교 판별 |
+| `classify(evidence: ScreenEvidence) -> ScreenType` | 화면 근거 → 종류 (`unknown` 포함) | 특징 비교 판별 |
 | `reconfigure(features: dict[ScreenType, ScreenFeature]) -> None` | 화면 종류별 특징 → - | 즉시 적용 |
 
 ## C05 ScreenHandler (인터페이스) · HandlerRegistry
@@ -90,7 +96,8 @@
 
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
-| `chat(messages: list[ChatMessage], options: GenerationOptions) -> ModelResponse` | 메시지 · 생성 옵션 → 응답 | OpenAI 호환 `/v1/chat/completions` 호출 (실패 시 `ModelUnavailable`, `ModelTimeout`) |
+| `chat(messages: list[ChatMessage], options: GenerationOptions) -> ModelResponse` | 메시지 · 생성 옵션 → 응답 | OpenAI 호환 `/v1/chat/completions` 호출 (실패 시 `ModelUnavailable`, `ModelTimeout`, `ModelGenerationError`, `ModelHTTPError`) |
+| `close() -> None` | - | 연결을 닫아 진행 중 요청을 바로 끝냄 (종료할 때). 요청 마감도 같은 방법을 씀 (U1 NFR Design PU1-R1) |
 | `reconfigure(endpoint: EndpointConfig) -> None` | 주소 · 모델 · 키 · 제한 시간 → - | 서버 · 모델 교체 (즉시 적용) |
 
 ## C09 QualityReviewer
@@ -120,8 +127,8 @@
 
 | 메서드 | 입력 → 출력 | 목적 |
 | --- | --- | --- |
-| `show_result(result: TranslationResult) -> None` | 결과 → - | 번역 추가 표시 |
-| `show_status(status: DisplayStatus) -> None` | 상태 → - | 켜짐 · 꺼짐 · 오류 표시 |
+| `show_outcome(outcome: TranslationOutcome) -> None` | 결과 (성공 · 대사 없음 · 실패) → - | 줄 추가, 같은 대사면 줄 바꾸기, 실패 줄 표시 |
+| `show_status(status: DisplayStatus) -> None` | 상태 → - | 번역 중 · 오류 · 켜짐 · 꺼짐 등 표시 |
 | `toggle_source() -> None` | - | 원문 표시 전환 |
 | `reconfigure(options: DisplayOptions) -> None` | 표시 줄 수 · 글자 크기 등 → - | 즉시 적용 |
 | `run() -> None` | - | UI 이벤트 루프 실행 (메인 스레드) |

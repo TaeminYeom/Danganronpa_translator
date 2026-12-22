@@ -39,16 +39,16 @@
 ## U1 core-pipeline (기본 번역 흐름)
 
 - **목적**: 처음으로 "게임을 켜 두면 자동으로 번역이 뜨는" 상태를 만듦
-- **포함 컴포넌트 · 서비스**: C01 ConfigStore (읽기 · 검증 · 기본값, 감시 제외), C02 ScreenCapturer, C03 ChangeDetector, C04 ScreenClassifier (첫 버전: 대사 화면인지 아닌지만 판별), C05 ScreenHandler 인터페이스 · HandlerRegistry · DialogueHandler, C08 ModelClient (U0 결과 반영), C12 Display 인터페이스 · TranslationWindow, C13 HotkeyManager · S2 ControlService ("현재 화면 다시 번역" 동작만), S1 TranslationPipeline (캐시 · 용어집 · 문맥 · 기록 없이 기본 흐름, 최신 우선 큐, 오류 표시), S4 AppBootstrap (`main.py`)
+- **포함 컴포넌트 · 서비스**: C01 ConfigStore (읽기 · 검증 · 기본값, 감시 제외), C02 ScreenCapturer, C03 ChangeDetector, C04 ScreenClassifier (첫 버전: 대사 화면인지 아닌지만 판별), C05 ScreenHandler 인터페이스 · HandlerRegistry · DialogueHandler, C08 ModelClient (U0 결과 반영), C12 Display 인터페이스 · TranslationWindow, C13 HotkeyManager · S2 ControlService ("현재 화면 다시 번역" 동작만), S1 TranslationPipeline (캐시 · 용어집 · 문맥 · 기록 없이 기본 흐름, 수동 · 자동 대기 칸, 오류 표시 · 오류 로그), S4 AppBootstrap (`main.py`)
 - **보조 도구**: 플레이 녹화 도구 (`tools/`, 화면과 단축키를 누른 시점을 함께 저장. 녹화 자료는 저작권 때문에 저장소에 올리지 않음). 근거: FR-03, NFR-07 (변화 감지를 게임 없이 시험, AC-07-7)
 - **진행 순서** (2026-12-22 변경, 자동 감지 기준이 까다로운 부분이라 나머지 흐름과 분리해 확인):
   1. **수동 번역**: 단축키를 누르면 현재 대사를 캡처 → 번역 → 번역 창에 표시 (AC-13-1)
   2. **녹화**: 수동 번역으로 플레이하며 화면과 단축키 시점을 저장. 일반 진행, 빠른 넘기기, 오토 모드, 화자 없는 대사, 메뉴 여닫기를 포함
   3. **자동 인식**: 녹화 자료로 C03 판정 규칙을 정하고 재생 시험을 통과한 뒤 켬. 수동 단축키는 그대로 남김
 - **대사가 아닌 화면** (U4 전까지): 자동 번역을 하지 않음. 수동 단축키를 누르면 화면 종류와 상관없이 대사 영역만 DialogueHandler 로 번역
-- **데이터**: `config/settings.yaml`, `profiles/sdr2/profile.yaml` (캡처 대상, 대사창 영역), `requirements.txt`
+- **데이터**: `config/settings.yaml`, `profiles/sdr2/profile.yaml` (캡처 대상, 대사창 영역, 대사 화면 특징 = 글자 영역 · 진행 아이콘 · `AUTO` 위치와 판정 값), `requirements.txt`
 - **완료 기준**: `python main.py --profile sdr2` 로 실행해 대사 화면에서 번역 창에 화자 · 번역이 표시됨 (수동 단축키 · 자동 모두), 서버가 꺼져도 종료되지 않음
-- **자동 인식 완료 기준** (녹화한 대사 구간 재생): 다 나타난 대사를 감지하지 못한 경우 0건 (감지했지만 최신 우선 큐에서 더 새로운 대사에 밀려 번역하지 않은 것은 세지 않음), 같은 대사를 자동으로 두 번 이상 요청한 경우 0건, 대사가 아닌 화면을 자동으로 번역한 경우 0건, 타이핑 도중 화면을 최종 번역으로 표시한 경우 0건. 응답 시간 (AC-07-4) 의 최종 확인은 그대로 U3 끝
+- **자동 인식 완료 기준** (녹화한 대사 구간 재생): 다 나타난 대사를 감지하지 못한 경우 0건 (C04 가 대사 화면이 아니라고 잘못 판별한 것도 셈. 감지했지만 대기 중 더 새로운 대사에 밀려 번역하지 않은 것과, 연달아 나온 같은 대사는 세지 않음), 같은 대사를 자동으로 두 번 이상 요청한 경우 0건 (실패하거나 버려진 뒤의 재시도는 세지 않음), 대사가 아닌 화면을 자동으로 번역한 경우 0건, 타이핑 도중 화면을 최종 번역으로 표시한 경우 0건. 응답 시간 (AC-07-4) 의 최종 확인은 그대로 U3 끝
 - **설계 입력**: U0 에서 넘긴 항목과 확인 결과는 `aidlc-docs/construction/latency-spike/model-decision.md` 5장
 
 ## U2 translation-quality (번역 품질)
