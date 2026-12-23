@@ -111,6 +111,18 @@ def test_old_icon_left_on_the_next_dialogue(player):
     assert player.ids == [1, 2] and player.requests[1][1] == pytest.approx(1.6)
 
 
+@pytest.mark.parametrize("icon_stays", [False, True])
+def test_old_icon_cannot_complete_text_that_pauses_while_appearing(player, icon_stays):
+    player.type("ABCDEFGH")
+    player.show("PQ", icon=True)
+    player.show("PQ", icon=icon_stays)
+    assert player.ids == [1]
+
+    player.show("PQRS")
+    player.show("PQRSTUVW", icon=True, times=2)
+    assert player.ids == [1, 2]
+
+
 def test_no_mark_never_completes(player):
     player.show("ABCDEFGH", times=50)
     assert player.requests == []
@@ -148,6 +160,8 @@ def test_same_text_after_another_dialogue_is_new(player):
 def test_text_that_grows_after_completion_keeps_its_number(player):
     player.show("ABCD", icon=True, times=3)
     player.show("ABCDEFGH", icon=True, times=3)
+    assert player.ids == [1]
+    player.show("ABCDEFGH", icon=True, times=4)
     assert player.ids == [1, 1]
 
 

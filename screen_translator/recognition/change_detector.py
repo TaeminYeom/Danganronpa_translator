@@ -41,6 +41,7 @@ class ChangeDetector:
         self._spec = spec
         self._ids = count(1)
         self._previous: ScreenEvidence | None = None
+        self._previous_icon_trusted = False
         self._unmarked_stable = False
         self._text_since = 0.0  # 지금 글자가 처음 보인 시각
         self._icon_since = 0.0  # 지금 글자와 아이콘이 함께 처음 보인 시각
@@ -56,6 +57,7 @@ class ChangeDetector:
     def reset(self) -> None:
         """게임 창을 다시 찾음. 마지막 대사는 기억한다 (BR-U1-62)."""
         self._previous = None
+        self._previous_icon_trusted = False
         self._unmarked_stable = False
         self._leave()
 
@@ -65,6 +67,7 @@ class ChangeDetector:
         self, evidence: ScreenEvidence, captured_at: float, *, is_dialogue: bool, allow_previous_frame: bool = False
     ) -> ChangeState:
         previous, self._previous = self._previous, evidence
+        previous_icon_trusted, self._previous_icon_trusted = self._previous_icon_trusted, False
         unmarked_stable, self._unmarked_stable = self._unmarked_stable, False
         if allow_previous_frame and unmarked_stable and previous is not None and evidence.name_box_visible:
             if not evidence.text_present or self._fade_started(previous, evidence):
@@ -77,22 +80,28 @@ class ChangeDetector:
             return ChangeState.CHANGING if changed else ChangeState.UNCHANGED
 
         if self._current is None or previous is None or not self._same_text(previous, evidence):
+            # 글자가 바뀌는 동안 계속 보인 아이콘은 앞 대사에 속한다.
+            self._previous_icon_trusted = (
+                is_dialogue and evidence.icon_visible and (previous is None or not previous.icon_visible)
+            )
             self._text_changed(previous, evidence, captured_at)
             return ChangeState.CHANGING
 
-        has_icon = evidence.icon_visible or (allow_previous_frame and previous.icon_visible)
-        if evidence.icon_visible and not previous.icon_visible:
+        new_icon = evidence.icon_visible and not previous.icon_visible
+        self._previous_icon_trusted = is_dialogue and evidence.icon_visible and (new_icon or previous_icon_trusted)
+        has_icon = self._previous_icon_trusted or (allow_previous_frame and previous_icon_trusted)
+        if new_icon:
             self._icon_since = captured_at
         if self._current.complete:
             return ChangeState.UNCHANGED
         if has_icon and (is_dialogue or allow_previous_frame):
             return self._complete(evidence, self._icon_since)
-        if is_dialogue and evidence.auto_visible and not evidence.icon_visible:
+        if is_dialogue and (evidence.auto_visible or evidence.icon_visible):
             if captured_at - self._text_since >= self._spec.stable_s:
                 return self._complete(evidence, self._text_since)
         self._unmarked_stable = (
-            allow_previous_frame and previous.name_box_visible and evidence.name_box_visible
-            and not previous.auto_visible and not evidence.auto_visible
+            allow_previous_frame and evidence.name_box_visible and (previous.name_box_visible or previous.icon_visible)
+            and not previous.auto_visible and not evidence.auto_visible and not evidence.icon_visible
         )
         return ChangeState.UNCHANGED
 

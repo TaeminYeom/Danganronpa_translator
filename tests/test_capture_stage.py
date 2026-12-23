@@ -282,7 +282,7 @@ def test_improve_request_keeps_its_target_and_the_new_auto_job():
     play(stage, source, [HELLO] * 2)
     target = LastDialogue(3, source.latest(), None, dialogue_id=1)
     slots.take(0)
-    play(stage, source, [screen("~~~~~~~~", icon=True)] * 2, 1.0)
+    play(stage, source, [screen("~~~~~~~~"), screen("~~~~~~~~", icon=True)], 1.0)
     stage.request_improve(5.0, target)
     stage.step(0)
     job = slots.take(0)
@@ -348,7 +348,7 @@ def test_menu_is_not_a_dialogue_and_the_dialogue_below_is_not_requested_again():
     assert slots.take(0).panel == "도움말" and slots.take(0) is None
     play(stage, source, [HELLO] * 4, 3.0)
     assert slots.take(0) is None  # 닫고 같은 대사로 돌아옴 (BR-U4-16)
-    play(stage, source, [screen("~~~~~~~~", icon=True)] * 2, 4.0)
+    play(stage, source, [screen("~~~~~~~~"), screen("~~~~~~~~", icon=True)], 4.0)
     assert slots.take(0).dialogue_id not in (None, dialogue.dialogue_id)
     play(stage, source, [over] * 7, 5.0)
     assert slots.take(0).panel == "도움말"  # 그사이 대사를 번역했으면 다시 (BR-U4-13)
