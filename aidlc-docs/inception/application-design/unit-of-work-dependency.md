@@ -43,7 +43,7 @@ flowchart LR
     U1 --> U3["U3 control-storage"]
     U2 --> U3
     U3 --> U4["U4 menu-item-screens"]
-    U4 -.->|"순서"| U5["U5 overlay<br/>구체화 필요"]
+    U4 -.->|"순서"| U5["U5 overlay"]
     U1 --> U5
     U4 --> U6["U6 class-trial<br/>구체화 필요"]
     U5 -.->|"순서"| U6

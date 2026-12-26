@@ -2179,3 +2179,134 @@ Win+D였는데 네가 말한대로 다른 창 뒤로 가려졌나보다."
 
 ---
 
+
+## NFR Requirements (overlay) - 앞 산출물 확인
+**Timestamp**: 2026-12-23T16:46:57Z
+**User Input**: "`$aidlc-construction-nfr-requirements overlay`  "
+**AI Response**: "aidlc-docs/construction/overlay/functional-design/이 없어 단계 이동을 보류. Functional Design 먼저 실행 또는 가정하고 진행 중 선택 요청"
+**Context**: /aidlc-construction-nfr-requirements 사전 확인
+
+---
+
+
+## stage 스킬 이동 (Stage Jump)
+**Timestamp**: 2026-12-23T16:50:37Z
+**User Input**: "`$aidlc-construction-functional-design overlay`  "
+**AI Response**: "현재 stage CONSTRUCTION - Functional Design (overlay) → CONSTRUCTION - Functional Design (overlay), SKIP 표기: 없음, 재오픈: 없음"
+**Context**: /aidlc-construction-functional-design 이동
+
+---
+
+
+## Functional Design (overlay) - 산출물 작성 및 검토 요청
+**Timestamp**: 2026-12-23T16:51:19Z
+**AI Response**: "위임 권장값으로 질문 4개를 확정하고 US-22 세부 인수 조건, 기능 설계 산출물 4종, 계획을 작성함. 자막 기본값, 대사와 정보 화면의 표시 경로, 입력 통과, 캡처 분리 실패와 오래된 번역의 처리 규칙을 정함. 실게임 입력·캡처 격리·FPS 검증은 구현 뒤 수행. 기능 설계 검토 및 NFR Requirements 이동 승인 요청"
+**Context**: CONSTRUCTION - Functional Design (overlay), 답변 위임 2026-12-22T08:58:40Z
+**AI 점검**: ✅ 5 · ⚠️ 0 · ❌ 0
+**확장**: Security Baseline, Resiliency Baseline, Property-Based Testing N/A (모두 비활성)
+
+---
+
+
+## Functional Design (overlay) - 승인 및 다음 stage 이동
+**Timestamp**: 2026-12-23T16:59:05Z
+**User Input**: "승인. 다음 진행"
+**AI Response**: "overlay 기능 설계 승인. CONSTRUCTION - NFR Requirements (overlay)로 진행하고 stage 문서 질문은 2026-12-22T08:58:40Z 위임에 따라 권장값으로 결정"
+**Context**: CONSTRUCTION - Functional Design (overlay) 승인, /aidlc-construction-nfr-requirements 이동
+
+---
+
+
+## NFR Requirements (overlay) - 완료 및 위임 승인
+**Timestamp**: 2026-12-23T17:07:15Z
+**AI Response**: "NFR 질문 8개를 위임 권장값으로 답하고 성능·가용성·개인정보·유지보수·기술 스택 요구사항과 실게임 검증 항목을 작성함. 계획·필수 산출물·ID 추적을 확인. 이전 위임에 따라 승인으로 기록하고 NFR Design을 시작함"
+**Context**: CONSTRUCTION - NFR Requirements (overlay), 위임 승인 2026-12-22T08:58:40Z
+**AI 점검**: ✅ 5 · ⚠️ 0 · ❌ 0
+**확장**: Security Baseline, Resiliency Baseline, Property-Based Testing N/A (모두 비활성)
+
+---
+
+
+## NFR Design (overlay) - 완료 및 위임 승인
+**Timestamp**: 2026-12-23T17:11:47Z
+**AI Response**: "복원력·확장성·성능·보안·논리 컴포넌트 질문 5개를 권장값으로 정하고 설계 패턴과 컴포넌트 경계를 작성함. NFR-U5-01 ~ 43 요구 21개가 각 패턴·컴포넌트에 연결되는지 확인. 캡처 제외 속성은 실제 프레임 검증을 전제로 설계. 이전 위임에 따라 승인으로 기록하고 Code Generation을 시작함"
+**Context**: CONSTRUCTION - NFR Design (overlay), 위임 승인 2026-12-22T08:58:40Z
+**AI 점검**: ✅ 5 · ⚠️ 0 · ❌ 0
+**확장**: Security Baseline, Resiliency Baseline, Property-Based Testing N/A (모두 비활성)
+
+---
+
+
+## Code Generation (overlay) - Part 1 계획 작성
+**Timestamp**: 2026-12-23T17:16:37Z
+**AI Response**: "US-22 AC-22-1 ~ 8을 설정·배치·현재 대사 검사·캡처 제외·Qt UI·앱 통합·문서·실게임 확인의 8개 순서로 나눈 계획을 작성. 각 단계에 코드·테스트 경로와 story/NFR 추적 연결을 기입. 게임 확인은 Step 8에 보류"
+**Context**: CONSTRUCTION - Code Generation (overlay), Part 1 승인 요청 내용 기록
+
+---
+
+## Code Generation (overlay) - Part 1 위임 승인
+**Timestamp**: 2026-12-23T17:16:37Z
+**Delegated Approval**: "2026-12-22T08:58:40Z 자율 진행 위임. 계획의 질문·승인 관문은 AI 권장값으로 정함"
+**AI Response**: "Part 1 계획을 권장안으로 승인하고 Part 2 코드 생성 시작"
+**Context**: CONSTRUCTION - Code Generation (overlay), Part 1 계획 위임 승인
+
+---
+
+
+## Code Generation (overlay) - Step 1 설정 · 검증
+**Timestamp**: 2026-12-23T17:21:58Z
+**AI Response**: "별도 창 기본 모드, 오버레이 모드·가로 중심·하단 여백·배경 불투명도 설정을 모델과 ConfigStore에 추가. 경계값·잘못된 값 시험과 기본 settings.yaml을 갱신. 테스트는 Build and Test에서 실행 예정"
+**Context**: CONSTRUCTION - Code Generation (overlay), Part 2 Step 1 완료
+
+---
+
+## NFR Requirements (overlay) - 사용자 승인
+**Timestamp**: 2026-12-26T15:17:33Z
+**User Input**: "비기능 요구 사항 승인"
+**Context**: 이 입력을 U5 NFR Requirements의 승인으로 기록한다. 앞서 U5에 적용한 위임 승인 표기는 잘못됐다. NFR Design 초안은 사용자 검토 대기이며 Code Generation은 보류 상태다.
+
+---
+
+## Overlay - 기능 설계 재검토
+**Timestamp**: 2026-12-26T15:23:22Z
+**User Input**: "기능, 비기능 설계 승인을 모두 취소하고 기능 설계를 위한 질문은 네가 말한대로 보강해봐"
+**Context**: U5 Functional Design 및 NFR Design 승인 상태를 취소했다. NFR Requirements 승인은 유지한다.
+**AI Response**: "기능 설계 1·3·4번 질문을 보강하고 수동 번역·미판별 화면과 별도 창 닫기·종료 질문을 추가했다. 사용자가 개별 확인한 2번은 유지했다."
+
+---
+
+## Overlay - 기능 설계 답변 반영
+**Timestamp**: 2026-12-26T15:31:55Z
+**User Input**: "질문에 답했어"
+**AI Response**: "계획에서 1·3·4번 A와 5·6번 서술 답변을 확인했다. F9 대기 표시와 늦은 결과 처리, 별도 창 닫기 시 앱 종료를 설계 초안과 AC-22-9·AC-22-10에 반영했다. 별도 창을 게임과 겹치지 않게 띄울 수 없을 때와 미판별 화면의 수동 번역 결과는 추가 확인을 요청했다."
+
+---
+
+## Overlay - 기능 설계 추가 답변 반영
+**Timestamp**: 2026-12-26T15:33:21Z
+**User Input**: "게임 위에는 짧은 안내만 표시하고, 별도 창은 내가 선택해서 연다" / "같은 화면이면 오버레이에도 표시"
+**AI Response**: "별도 창을 게임과 겹치지 않게 띄울 자리가 없을 때의 짧은 안내와, 미판별 화면에서 누른 F9의 결과를 같은 화면일 때 오버레이에도 표시하는 조건을 기능 설계와 US-22에 반영했다. 기능 설계는 재승인 대기 상태다."
+
+---
+
+## Overlay - 기능 설계 승인 및 비기능 설계 질문 보강
+**Timestamp**: 2026-12-26T15:36:08Z
+**User Input**: "말을 잘못했다. 기능 설계는 승인이고 비기능 설계 질문을 다시 점검"
+**AI Response**: "기능 설계 승인을 기록했다. 비기능 설계의 기존 질문 다섯 개를 보강하고 좌표·배율, 검증 증거, 요구사항 문구 정합성 질문을 추가했다. 승인된 비기능 요구사항은 기존 문구로 유지했다."
+
+---
+
+## Overlay - 비기능 설계 6~8번 선택
+**Timestamp**: 2026-12-26T15:48:38Z
+**User Input**: "모두 A로 진행"
+**Context**: 직전 설명의 비기능 설계 6~8번에 대한 선택으로 기록한다.
+**AI Response**: "클라이언트 기준 배치, 자동·실게임 검증 구분과 F9 예외를 설계 초안에 반영했다. NFR-U5-01과 NFR-U5-14의 문구를 기능 설계에 맞췄다. 1~5번과 전체 비기능 설계는 검토 대기다."
+
+---
+
+## Overlay - 비기능 설계 승인 및 커밋 요청
+**Timestamp**: 2026-12-26T15:57:42Z
+**User Input**: "승인. 여기까지 커밋"
+**Context**: 비기능 설계를 사용자 승인으로 기록한다. 기능 설계, 비기능 요구사항, 비기능 설계와 관련 상태·추적 문서가 이번 커밋의 범위다. 이전에 작성된 Code Generation 계획과 일부 구현은 다음 단계의 검토 대기 상태다.
+
+---

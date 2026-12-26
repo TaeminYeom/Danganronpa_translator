@@ -149,6 +149,6 @@ requirements.txt             의존성 목록
 | US-19 메뉴 번역 | C04, C05 (MenuHandler) |
 | US-20 아이템 · 증거품 번역 | C04, C05 (ItemHandler), C06 |
 | US-21 학급재판 (구체화 전) | C04, C05 (TrialHandler 예정) |
-| US-22 오버레이 (구체화 전) | C12 (Overlay 구현 예정) |
+| US-22 오버레이 | C12 (Overlay 구현 예정) |
 
 - 스토리가 없는 컴포넌트: 없음 (C01 ~ C13 모두 하나 이상 배정)
